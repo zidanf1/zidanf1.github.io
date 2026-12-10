@@ -1,4 +1,4 @@
-window.WH_VER='37';
+window.WH_VER='41';
 function whFix(msg){var ok=false;try{ok=sessionStorage.getItem('wh_fix')}catch(e){}
  if(!ok){try{sessionStorage.setItem('wh_fix','1')}catch(e){}
   Promise.all([navigator.serviceWorker?navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}):0,window.caches?caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}):0]).then(function(){location.reload()},function(){location.reload()});return}
@@ -13,7 +13,10 @@ const mkSb=()=>{
   upsert:async(rows,o)=>{const r=await fetch(U+'/rest/v1/'+t+'?on_conflict='+o.onConflict,{method:'POST',headers:{...H,Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(rows)});return{error:r.ok?null:{message:await r.text()}}},
   select:()=>({gt:async(c,v)=>{let out=[],o=0;for(;;){const r=await fetch(U+'/rest/v1/'+t+'?select=*&order='+c+'.asc&'+c+'=gt.'+encodeURIComponent(v)+'&limit=1000&offset='+o,{headers:H});
     if(!r.ok)return{error:{message:await r.text()}};const d=await r.json();out=out.concat(d);if(d.length<1000)return{data:out};o+=1000}}})
- })}};
+ }),
+ hist:async(q,off,n)=>{try{const r=await fetch(U+'/rest/v1/history?select=at,teks&order=at.desc,id.desc&limit='+n+'&offset='+off+(q?'&teks=ilike.*'+encodeURIComponent(q)+'*':''),{headers:H});
+  if(r.status===404)return{missing:true};if(!r.ok)return{error:await r.text()};return{data:await r.json()}}catch(e){return{error:String(e)}}}
+ }};
 const $=s=>document.querySelector(s),CF=CFG;
 const sb=(CF.SUPABASE_URL&&CF.SUPABASE_KEY)?mkSb():null;
 // ---- Data: 100% online (V29) ----
@@ -84,7 +87,8 @@ $('#sortDir').onclick=()=>{sort=-sort;sortSave();render()};
 // ---- Form tambah / ubah ----
 let flt='',editLot=false,lastV=null,wasNew=false,forceNew=false;
 // Lot baru hanya diusulkan kalau TIDAK ada lotcode yang sama/mirip; kalau memang mau membuat lot baru yang mirip, tekan Enter
-const similar=v=>Object.keys(I).some(k=>k.includes(v));
+const hit=(k,v)=>[k,I[k].model,I[k].style,I[k].spk].some(x=>String(x||'').toUpperCase().includes(v.toUpperCase()));
+const similar=v=>Object.keys(I).some(k=>hit(k,v));   // mirip = cocok di lotcode / model / style / SPK
 const newOk=v=>!!v&&!I[v]&&(forceNew||!similar(v));
 const setLotF=it=>{$('#fModel').value=it?.model||'';$('#fStyle').value=it?.style||'';$('#fSpk').value=it?.spk||'';$('#fQty').value=it?.qty??''};
 const RAKS=[...['A','B'].flatMap(z=>Array.from({length:10},(_,i)=>i+1).flatMap(r=>Array.from({length:8},(_,k)=>z+r+'-'+(k+1)))),'STG']; // zona A/B x rak 1-10 x kolom 1-8, + STG (staging)
@@ -102,25 +106,49 @@ $('#acRak').addEventListener('click',e=>{const o=e.target.closest('.sgt');if(o){
 const rakChg=()=>{$('#rakNew').hidden=$('#rak').value!=='__new'};
 $('#rak').onchange=rakChg;
 // semua isian teks otomatis HURUF BESAR (dipasang di tingkat dokumen agar selalu jalan lebih dulu)
-const UPQ='#q,#rakNew,#fModel,#fStyle,#fSpk,#sq';
+const UPQ='#q,#rakNew,#fModel,#fStyle,#fSpk,#sq,#hsq';
 const toUp=e=>{const el=e.target;if(!el||!el.matches||!el.matches(UPQ))return;const u=el.value.toUpperCase();if(u===el.value)return;
  const s=el.selectionStart,n=el.selectionEnd;el.value=u;try{el.setSelectionRange(s,n)}catch{}};
 ['input','change','blur','keyup','paste','compositionend'].forEach(t=>document.addEventListener(t,e=>{t==='paste'?setTimeout(()=>toUp(e),0):toUp(e)},true));
+// ---- Pilih lotcode lebih cepat (V38): chip "Terakhir dipakai", filter Model, daftar ringkas ----
+let lm='',showAll=false;const LIST_N=4;
+const lastLots=()=>{try{return JSON.parse(localStorage.getItem('wh_lastlots')||'[]')}catch{return[]}};
+const hlTxt=(s,t)=>{s=String(s);if(!t)return esc(s);const i=s.toLowerCase().indexOf(t);return i<0?esc(s):esc(s.slice(0,i))+'<mark>'+esc(s.slice(i,i+t.length))+'</mark>'+esc(s.slice(i+t.length))};
 function upd(){
  const v=$('#q').value.trim(),isNew=!!v&&!I[v];
  if(v!==lastV){editLot=false;forceNew=false;lastV=v}
  const nok=newOk(v);$('#lotMsg').hidden=true;
  if(nok&&!wasNew)setLotF(null);wasNew=nok;
  $('#lotf').hidden=!(nok||editLot);$('#editLot').hidden=!v||isNew||editLot;$('#delLot').hidden=!v||isNew;
- const ft=flt.trim(),t=ft.toLowerCase(),keys=Object.keys(I).sort(nat).filter(k=>!t||k.toLowerCase().includes(t));
+ const ft=flt.trim(),t=ft.toLowerCase(),all=Object.keys(I).sort(nat),R={};
+ M.forEach(m=>{if(m.lotcode)(R[m.lotcode]=R[m.lotcode]||[]).push(m.idrak)});Object.values(R).forEach(a=>a.sort(nat));
+ const chip=k=>`<button type="button" class="chp${k===v?' on':''}" data-l="${esc(k)}">${esc(k)}<i>${esc(I[k].qty)}</i></button>`;
+ // chip saran: hanya saat tidak sedang mengetik
+ const rc=lastLots().filter(k=>I[k]).slice(0,3);
+ $('#lotSug').innerHTML=t?'':(rc.length?'<div><b>Terakhir dipakai</b></div>'+rc.map(chip).join(''):'');
+ // filter Model
+ const mc={};all.forEach(k=>{const m=String(I[k].model||'').trim();if(m)mc[m]=(mc[m]||0)+1});
+ const ms=Object.keys(mc).sort((a,b)=>mc[b]-mc[a]||nat(a,b));if(lm&&!mc[lm])lm='';
+ $('#lotMod').innerHTML=ms.length>1?['',...ms].map(m=>`<button type="button" class="chp${m===lm?' on':''}" data-m="${esc(m)}">${m?esc(m):'Semua'}</button>`).join(''):'';
+ // daftar: cocok di lotcode / model / style / SPK
+ const byAny=all.filter(k=>!t||hit(k,t));
+ const keys=byAny.filter(k=>!lm||String(I[k].model||'').trim()===lm);
+ const lim=showAll||t&&keys.length<=LIST_N+1?keys.length:LIST_N,shown=keys.slice(0,lim);
+ if(v&&I[v]&&keys.includes(v)&&!shown.includes(v))shown.push(v);   // lot terpilih selalu terlihat
+ $('#lotCnt').textContent=t?keys.length+' lot cocok':(lm?'Lot '+lm:'Semua lot')+' ('+keys.length+')';
  let h='';
- if(!t)h+=`<div class="o${v===''?' sel':''}" data-l=""><span>— Kosong (tanpa lotcode) —</span></div>`;
- h+=keys.map(k=>`<div class="o${k===v?' sel':''}" data-l="${esc(k)}"><b>${esc(k)}</b><span>${esc(I[k].model||'-')} · Qty ${esc(I[k].qty)}</span></div>`).join('');
- if(t&&!I[ft]&&(forceNew||!keys.length))h+=`<div class="o${nok&&v===ft?' sel':''}" data-l="${esc(ft)}"><b>+ Lot baru “${esc(ft)}”</b></div>`;
+ if(!t&&!lm)h+=`<div class="o${v===''?' sel':''}" data-l=""><span>— Kosong (tanpa lotcode) —</span></div>`;
+ h+=shown.map(k=>{const r=R[k]||[],rt=r.length?r.slice(0,2).join(', ')+(r.length>2?' +'+(r.length-2):''):'';
+  return `<div class="o${k===v?' sel':''}" data-l="${esc(k)}"><div><b>${hlTxt(k,t)}</b><small>${esc(I[k].model||'-')} · Qty ${esc(I[k].qty)}</small></div>${rt?`<span class="rt k">${esc(rt)}</span>`:''}</div>`}).join('');
+ if(keys.length>shown.length)h+=`<div class="o more" data-more="1"><span>Lihat ${keys.length-shown.length} lagi</span></div>`;
+ if(t&&!I[ft]&&(forceNew||!byAny.length))h+=`<div class="o${nok&&v===ft?' sel':''}" data-l="${esc(ft)}"><b>+ Lot baru “${esc(ft)}”</b></div>`;
+ else if(t&&!keys.length)h+=`<div class="o"><span>Tidak ada yang cocok.</span></div>`;
  $('#opts').innerHTML=h}
-$('#q').oninput=()=>{flt=$('#q').value;upd()};
+$('#q').oninput=()=>{flt=$('#q').value;showAll=false;upd()};
 $('#q').addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();const v=$('#q').value.trim();if(v&&!I[v]){forceNew=true;upd()}});
-$('#opts').onclick=e=>{const o=e.target.closest('.o');if(!o)return;$('#q').value=o.dataset.l;flt='';upd()};
+$('#opts').onclick=e=>{const o=e.target.closest('.o');if(!o)return;if(o.dataset.more){showAll=true;upd();return}$('#q').value=o.dataset.l;flt='';upd()};
+$('#lotSug').onclick=e=>{const c=e.target.closest('.chp');if(!c)return;$('#q').value=c.dataset.l;flt='';upd()};
+$('#lotMod').onclick=e=>{const c=e.target.closest('.chp');if(!c)return;lm=c.dataset.m;showAll=false;upd()};
 $('#delLot').onclick=async()=>{const v=$('#q').value.trim(),it=I[v];if(!it||!needNet())return;
  const aff=M.filter(m=>m.lotcode===v);
  if(!confirm('Hapus lotcode '+v+'?'+(aff.length?'\n'+aff.length+' rak yang memakai lot ini akan menjadi kosong.':'')))return;
@@ -151,7 +179,7 @@ acInit();
 const acHide=()=>document.querySelectorAll('.ac').forEach(b=>b.hidden=true);
 $('#editLot').onclick=()=>{setLotF(I[$('#q').value.trim()]);editLot=true;upd()};
 function openForm(m){acHide();cur=m||null;$('#dt').textContent=m?'Ubah Baris':'Tambah Baris';$('#del').hidden=!m;
- fillRak(m?m.idrak:'');rakSug(!m);$('#rakNew').value='';$('#q').value=m?m.lotcode:'';flt='';editLot=false;forceNew=false;lastV=null;wasNew=false;upd();$('#dg').showModal()}
+ fillRak(m?m.idrak:'');rakSug(!m);$('#rakNew').value='';$('#q').value=m?m.lotcode:'';flt='';lm='';showAll=false;editLot=false;forceNew=false;lastV=null;wasNew=false;upd();$('#dg').showModal()}
 $('#add').onclick=()=>openForm();$('#cx').onclick=$('#cx2').onclick=()=>$('#dg').close();
 $('#tb').onclick=e=>{const tr=e.target.closest('tr');if(tr)openForm(M.find(x=>x.id===tr.dataset.id))};
 $('#fm2').onsubmit=async e=>{
@@ -161,6 +189,7 @@ $('#fm2').onsubmit=async e=>{
  {const v0=$('#q').value.trim();if(v0&&!I[v0]&&!newOk(v0)){e.preventDefault();const m=$('#lotMsg');m.textContent='Lotcode “'+v0+'” belum ada. Pilih dari daftar, atau tekan Enter untuk membuat lot baru.';m.hidden=false;return}}
  const now=new Date().toISOString();
  try{localStorage.setItem('wh_lastrak',rk)}catch{}
+ if(v)try{localStorage.setItem('wh_lastlots',JSON.stringify([v,...lastLots().filter(x=>x!==v)].slice(0,3)))}catch{}
  await put('rows',{id:cur?.id||crypto.randomUUID(),idrak:rk,lotcode:v,created:cur?.created||cur?.updated_at||now,updated_at:now,deleted:false,dirty:1});
  if(v&&(!I[v]||editLot))await put('items',{...(I[v]||{}),lotcode:v,model:$('#fModel').value.trim().toUpperCase(),style:$('#fStyle').value.trim().toUpperCase(),spk:$('#fSpk').value.trim().toUpperCase(),qty:+$('#fQty').value||0,updated_at:now,deleted:false,dirty:1});
  await changed();
@@ -385,6 +414,27 @@ $('#tChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a
  a.value=a.value.slice(0,s)+k+a.value.slice(n);a.focus();a.setSelectionRange(s+k.length,s+k.length);fmtChange()};
 $('#tReset').onclick=()=>{SHT={...SH_DEF};SHF={...SHF_DEF,order:[...SHF_DEF.order],cols:[...SHF_DEF.cols]};shSave();fmtLoad();shRebuild()};
 $('#shFmtBtn').onclick=()=>{const p=$('#shFmt');p.hidden=!p.hidden;$('#shFmtBtn').setAttribute('aria-expanded',String(!p.hidden));$('#shFmtBtn').textContent='Atur format '+(p.hidden?'▾':'▴')};
+// ---- Riwayat perubahan (V41): teks statis dari tabel `history` (diisi trigger Supabase, lihat tools/history.sql) ----
+let hsN=0,hsQ='',hsDay='',hsTimer=0,hsBusy=false;const HS_PAGE=100;
+async function hsLoad(more){
+ if(hsBusy)return;const box=$('#hsList'),msg=$('#hsMsg'),btn=$('#hsMore');
+ if(!more){hsN=0;hsDay='';box.innerHTML=''}
+ btn.hidden=true;msg.hidden=false;msg.textContent='Memuat…';
+ if(!sb||!navigator.onLine){msg.textContent=sb?'Tidak ada koneksi internet.':'Riwayat butuh koneksi ke Supabase.';return}
+ hsBusy=true;const q=hsQ.replace(/[*,()%]/g,' ').trim(),r=await sb.hist(q,hsN,HS_PAGE);hsBusy=false;
+ if(r.missing){msg.textContent='Tabel riwayat belum dibuat. Jalankan tools/history.sql di Supabase (SQL Editor).';return}
+ if(r.error){msg.textContent='Riwayat gagal dimuat. Coba lagi.';return}
+ let h='';
+ for(const x of r.data){const d=new Date(x.at),day=d.toLocaleDateString('id-ID',{weekday:'long'})+', '+p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear();
+  if(day!==hsDay){hsDay=day;h+=`<div class="hd">${esc(day)}</div>`}
+  h+=`<div class="hl"><span>${p2(d.getHours())}:${p2(d.getMinutes())}</span><span>${esc(x.teks)}</span></div>`}
+ box.insertAdjacentHTML('beforeend',h);hsN+=r.data.length;
+ msg.hidden=!!hsN;if(!hsN)msg.textContent=q?'Tidak ada riwayat yang cocok.':'Belum ada riwayat perubahan.';
+ btn.hidden=r.data.length<HS_PAGE}
+$('#mHist').onclick=()=>{menu.hidden=true;hsQ='';$('#hsq').value='';$('#hs').showModal();hsLoad(false)};
+$('#hsx').onclick=()=>$('#hs').close();
+$('#hsMore').onclick=()=>hsLoad(true);
+$('#hsq').addEventListener('input',()=>{clearTimeout(hsTimer);hsTimer=setTimeout(()=>{hsQ=$('#hsq').value.trim();hsLoad(false)},300)});
 // --- dialog ---
 $('#mShare').onclick=()=>{menu.hidden=true;
  $('#shVis').textContent='Yang tampil sekarang'+(($('#sq').value||'').trim()?' (ikut pencarian)':'')+' · '+VIS.length+' baris';

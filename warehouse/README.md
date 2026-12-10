@@ -2,7 +2,7 @@
 
 Aplikasi web gudang untuk memetakan **lokasi rak ↔ lotcode**. Bisa **diinstal di Chrome desktop** (PWA), dan **100% online**: satu-satunya sumber data adalah **Supabase** (tanpa IndexedDB, tanpa mode offline). Tanpa login, tanpa framework, tanpa library eksternal (HTML + CSS + JavaScript murni).
 
-> **Versi saat ini: 30** (lihat menu ☰ → paling bawah). Dokumen ini dibuat supaya proyek bisa dilanjutkan dari akun/obrolan lain tanpa konteks sebelumnya. Bagian 13 berisi prompt serah-terima siap tempel.
+> **Versi saat ini: 41** (lihat menu ☰ → paling bawah). Dokumen ini dibuat supaya proyek bisa dilanjutkan dari akun/obrolan lain tanpa konteks sebelumnya. Bagian 13 berisi prompt serah-terima siap tempel.
 
 ---
 
@@ -28,6 +28,8 @@ Aplikasi web gudang untuk memetakan **lokasi rak ↔ lotcode**. Bisa **diinstal 
   ```
   Pesan panjang dibagi beberapa **bagian** (konstanta `WA_MAX`, bawaan 1200 karakter per pesan; baris pertama judul diulang dengan "(bagian i/N)", grup yang terpotong diberi "(lanjutan)"). Lot yang belum punya rak tidak ikut karena barisnya berbasis rak.
 - **Pilih IDRak lebih cepat (V37)**: di dialog *Tambah Baris*, daftar IDRak kini satu daftar urut tanpa judul kelompok (A1-8 langsung disusul A2-1). Di atasnya ada teks saran `Terakhir: <rak terakhir disimpan> · Kosong: <2 rak kosong>` (definisi "kosong" sama dengan hitungan *rak kosong* di Bagikan); ketuk untuk mengisi. Pilihan bawaan = rak terakhir dipakai (disimpan di `wh_lastrak`). Saran tidak tampil saat *Ubah Baris*. Kode: `fillRak()` / `rakSug()` di app.js, `#acRak` di index.html.
+- **Pilih lotcode lebih cepat (V38, disederhanakan di V39)**: di dialog *Tambah/Ubah Baris*, di bawah kolom Lotcode ada (a) chip **Terakhir dipakai** (3 lot terakhir disimpan, kunci `localStorage` `wh_lastlots`), (b) **filter Model** (chip; urut dari model terbanyak; disembunyikan bila hanya ada 1 model), dan (c) **daftar ringkas** 4 lot + baris *Lihat N lagi*; lot terpilih selalu ikut tampil. Tiap baris menampilkan rak pemakai lot (maks. 2, sisanya `+N`) (lot tanpa rak: kosong, tanpa label). Saat mengetik, chip disembunyikan, pencarian mencocokkan **lotcode, model, style, SPK** (jadi 3 angka akhir lotcode cukup), dan teks yang cocok di-highlight. Kode: `upd()`, `hit()`, `lastLots()` di app.js; wadah `#lotSug`, `#lotMod`, `#lotCnt` di index.html; gaya `.chp`, `.o small`, `.rt`.
+- **Riwayat perubahan data (V41)**: menu ☰ → *Riwayat perubahan* membuka dialog berisi **teks statis** perubahan rak dan lotcode, terbaru di atas, dikelompokkan per hari (`jam  teks`), 100 baris per muat (*Muat lebih banyak*) dan kolom cari (mis. `A1-2` atau `J08T123`, disaring di server dengan `ilike`). Dicatat **otomatis oleh trigger Postgres** (bukan oleh aplikasi), jadi semua perangkat tercatat dan klien `anon` hanya bisa membaca. Contoh baris: `A1-2: kosong → J08T123`, `A1-4 → A2-1 · J05T555 → kosong`, `A1-3 dihapus (isi: J03T333)`, `Lot J09K201: Qty 240 → 200`, `Lot J06T666 dihapus`. Simpan ulang data yang sama tidak dicatat; tidak ada kolom "siapa" karena aplikasi tanpa login. **Wajib jalankan `tools/history.sql` sekali di Supabase** (bagian 4b); sebelum itu dialog hanya menampilkan petunjuk dan fitur lain tetap normal. Kode: `hsLoad()` di app.js, `sb.hist()` di `mkSb`, dialog `#hs`.
 - **Autofill Model & Style (V33)**: di dialog lot baru / ubah data lot, kolom **Model** dan **Style** menampilkan **saran teks biasa satu baris** (maks. 2, bukan dropdown; tiap kata bisa diketuk) dari nilai yang pernah tersimpan di tabel `items` (tanpa duplikat, lot yang sudah dihapus tidak ikut). Saran disaring saat mengetik, diurut dari yang paling sering dipakai; untuk **Style**, style yang pernah dipakai bersama Model yang sedang diisi ditaruh paling depan. Ketuk saran (atau ↑↓ + Enter) untuk mengisi; setelah memilih Model, fokus pindah ke Style. Nilai baru tetap bisa diketik bebas dan otomatis menjadi saran berikutnya. Kode: `acList()` / `acInit()` di app.js, gaya `.ac`/`.sgt` di index.html.
 - **Rak kosong** tampil sebagai label hijau `● kosong`.
 - **Tambah / ubah / hapus baris** lewat dialog (tombol `+ Baris`, atau ketuk baris).
@@ -55,8 +57,10 @@ warehouse-final/
 ├── tools/
 │   ├── bump_version.py     # naikkan versi di 3 file sekaligus
 │   ├── build_preview.py    # bikin pratinjau 1 file (warehouse-preview.html)
+│   ├── history.sql         # tabel history + trigger riwayat perubahan (jalankan sekali di Supabase)
 │   └── smoke_test.py       # uji otomatis (Playwright, Supabase dipalsukan)
-└── README.md
+├── README.md
+└── CHANGELOG.txt     # riwayat perubahan per versi (teks statis)
 ```
 
 Semua file harus **satu versi**. Jangan mengganti sebagian file saja.
@@ -108,6 +112,10 @@ alter table items enable row level security;
 create policy "akses publik rows"  on rows  for all to anon, authenticated using (true) with check (true);
 create policy "akses publik items" on items for all to anon, authenticated using (true) with check (true);
 ```
+
+### 4b. Riwayat perubahan (V41): tabel `history` + trigger (jalankan sekali)
+
+Seluruh SQL ada di **`tools/history.sql`** (Supabase → SQL Editor → tempel → Run). Isinya: tabel `history (id, at, tabel, ref, teks)`; RLS hanya `select` untuk `anon`; fungsi `log_rows()` dan `log_items()` (`security definer`) yang dipasang sebagai trigger `after insert or update` pada `rows` dan `items`. Hapus permanen oleh pg_cron (`delete`) tidak dicatat. Pembersihan riwayat >180 hari tersedia sebagai perintah opsional (dikomentari) di akhir file. Aplikasi hanya membaca lewat `GET /rest/v1/history`.
 
 ### Migrasi V30: ganti nama tabel `maps` → `rows` (jalankan sekali di Supabase SQL Editor)
 
@@ -162,7 +170,7 @@ PWA butuh `https://` atau `localhost`. Klik ikon **Instal** di address bar Chrom
 4. **Border tabel**: garis tipis tiap baris; garis tebal mengikuti *rak* (bagian sebelum `-`), bukan kolom. Fungsi `rk(id)` di `render()`, kelas `ge` = baris terakhir sebuah rak.
 5. **Kolom tabel**: IDRak selalu paling kiri; lalu Lotcode (**selalu tampil, tidak bisa dimatikan**, tetapi posisinya boleh digeser) dan maks. 2 kolom pilihan. Urutan bawaan `spk, qty, model, style`, dapat diubah pengguna lewat ▲▼ di menu (disimpan di `SET.order`, `localStorage` kunci `wh_set`); `order` memuat 5 item termasuk `lotcode` (pengaturan lama 4 item otomatis dimigrasi). Tombol ▲▼ pada kolom yang tampil melompati kolom yang tersembunyi agar tiap ketukan terlihat hasilnya. Semua rata kiri. Memilih kolom ke-3 menggantikan yang terlama.
 6. **Lotcode picker**:
-   - "+ Lot baru “X”" dan isian data lot (Model/Style/SPK/Qty) **hanya muncul bila tidak ada lotcode yang sama/mirip** (tidak ada lot yang mengandung teks yang diketik).
+   - "+ Lot baru “X”" dan isian data lot (Model/Style/SPK/Qty) **hanya muncul bila tidak ada lotcode yang sama/mirip** (tidak ada lot yang teks lotcode/model/style/SPK-nya mengandung teks yang diketik; sejak V38 "mirip" juga mencakup model/style/SPK).
    - Jika sudah ada lot yang **sama persis**, lot itu dipilih (tidak ada form lot baru).
    - Jika ada lot yang **mirip tapi tidak persis** (mis. mengetik `J01` padahal ada `J01T88`), usulan lot baru **disembunyikan**; menekan **Enter** memaksa membuat lot baru. Menyimpan tanpa konfirmasi diblokir dengan pesan.
 7. **Hapus lotcode**: lot di-*soft delete*, semua rak yang memakainya menjadi kosong. Lot dengan kode sama bisa dibuat lagi nanti.
@@ -220,6 +228,10 @@ Tugas berikutnya: <tuliskan di sini, mis. "buat sinkron realtime dua arah (READM
 
 | Versi | Perubahan |
 |---|---|
+| 41 | **Riwayat perubahan data rak & lotcode**: menu ☰ → Riwayat perubahan (teks statis per hari, cari, muat lebih banyak); dicatat trigger Postgres (`tools/history.sql`, wajib dijalankan sekali). Tes: 131 pemeriksaan. |
+| 40 | Lot picker: label "belum ada rak" pada baris daftar dihapus (lot tanpa rak tampil tanpa label). |
+| 39 | Lot picker: chip "Belum punya rak" dihapus. |
+| 38 | Lot picker lebih cepat: chip Terakhir dipakai, filter Model, daftar ringkas 4 lot + "Lihat N lagi", pencarian di lotcode/model/style/SPK dengan highlight; "lot mirip" mencakup model/style/SPK. Tes: 119 pemeriksaan. |
 | 37 | IDRak: daftar datar tanpa judul kelompok + teks saran Terakhir/Kosong, bawaan = rak terakhir dipakai. Tes: 106 pemeriksaan. |
 | 36 | Saran dibatasi 2 kata. |
 | 35 | Label "Saran:" dihapus, hanya kata sarannya yang tampil. |

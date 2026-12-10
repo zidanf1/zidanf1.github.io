@@ -1,0 +1,150 @@
+WAREHOUSE - MAPS
+RIWAYAT PERUBAHAN
+Versi terbaru: 41
+==================================================
+
+Format: versi - perubahan. Yang terbaru di atas.
+(Catatan: riwayat sebelum V37 diambil dari README bagian 14.)
+
+
+V41
+- Riwayat perubahan data rak dan lotcode: menu (tiga garis) ->
+  "Riwayat perubahan". Tampil sebagai teks statis, terbaru di atas,
+  dikelompokkan per hari, ada kolom cari dan "Muat lebih banyak".
+- Dicatat otomatis oleh trigger di database (bukan oleh aplikasi),
+  sehingga semua perangkat tercatat dan aplikasi hanya bisa membaca.
+  Contoh: "A1-2: kosong -> J08T123", "A1-3 dihapus (isi: J03T333)",
+  "Lot J09K201: Qty 240 -> 200".
+- WAJIB: jalankan tools/history.sql sekali di Supabase (SQL Editor).
+- Tes: 131 pemeriksaan.
+
+V40
+- Lot picker: label "belum ada rak" pada baris daftar lot dihapus.
+  Lot tanpa rak tampil tanpa label; lot yang sudah punya rak tetap
+  menampilkan nama rak (maks. 2, sisanya "+N").
+
+V39
+- Lot picker: chip "Belum punya rak" dihapus.
+
+V38
+- Pilih lotcode lebih cepat di dialog Tambah/Ubah Baris:
+  * Chip "Terakhir dipakai" (3 lot terakhir, disimpan di perangkat,
+    kunci localStorage wh_lastlots).
+  * Filter Model berupa chip (urut dari model terbanyak; disembunyikan
+    bila hanya ada 1 model).
+  * Daftar ringkas 4 lot + baris "Lihat N lagi"; lot terpilih selalu
+    ikut tampil.
+  * Tiap baris menampilkan rak pemakai lot (maks. 2, sisanya "+N").
+  * Saat mengetik, chip disembunyikan; pencarian mencocokkan lotcode,
+    model, style, dan SPK (3 angka akhir lotcode cukup); teks yang
+    cocok di-highlight.
+- Aturan "lot mirip" diperluas: cocok di model/style/SPK juga dihitung
+  mirip, sehingga form lot baru tidak muncul saat mencari berdasarkan
+  model. Enter tetap memaksa membuat lot baru.
+- Tes: 119 pemeriksaan (13 baru untuk lot picker).
+
+V37
+- IDRak: daftar datar tanpa judul kelompok; teks saran
+  "Terakhir / Kosong"; pilihan bawaan = rak terakhir dipakai.
+- Tes: 106 pemeriksaan.
+
+V36
+- Saran dibatasi 2 kata.
+
+V35
+- Label "Saran:" dihapus, hanya kata sarannya yang tampil.
+
+V34
+- Saran Model/Style diubah dari daftar kotak menjadi teks saran biasa
+  satu baris. Tes: 97 pemeriksaan.
+
+V33
+- Autofill Model & Style dari data lot yang pernah tersimpan (saran
+  disaring, Style diprioritaskan sesuai Model). Tes: 97 pemeriksaan.
+
+V30
+- Tabel Supabase "maps" diganti nama menjadi "rows" (aplikasi,
+  realtime, tes, SQL).
+  Migrasi: alter table maps rename to rows; + jadwalkan ulang pg_cron.
+- Tes: 82 pemeriksaan.
+
+V29
+- 100% online: IndexedDB dihapus (dibersihkan otomatis dari perangkat
+  lama); semua data langsung dari/ke Supabase; gagal simpan dibatalkan;
+  offline = tulis ditolak. Tes: 82 pemeriksaan.
+
+V28
+- Realtime WebSocket + notifikasi baris diperbarui/ditambahkan/dihapus.
+- Pilihan urutan Per IDRak / Per Lotcode di samping pencarian
+  (menggantikan tombol Urutkan Rak). Tes: 73 pemeriksaan.
+
+V27
+- Navbar dan baris header tabel dibekukan (sticky) saat scroll.
+  Tes: 56 pemeriksaan.
+
+V26
+- Opsi kedua pengaturan format WhatsApp: mode Formulir (sederhana)
+  di samping Templat teks.
+
+V25
+- Format pesan WhatsApp dapat diatur lewat templat teks bebas.
+
+V24
+- Bagikan via WhatsApp (grup per model, urut per lotcode, dibagi
+  beberapa bagian bila panjang).
+
+V23
+- Ikon aplikasi diganti (kotak kardus "WH", latar transparan).
+
+V22
+- Warna garis tipis dibuat solid (terang/gelap) agar rata di sambungan
+  kolom.
+
+V21
+- Garis tipis halus tiap baris + garis tebal saat rak berganti.
+
+V20
+- Zebra-striped per baris (garis tebal tetap per rak).
+
+V19
+- Kolom Lotcode dibuat paling panjang (menyerap sisa lebar baris).
+
+V18
+- Lotcode ikut bisa digeser urutannya (tetap selalu tampil).
+
+V17
+- Urutan kolom dapat diubah pengguna (tombol naik/turun) di menu
+  Tampilan.
+
+V16
+- Urutan kolom SPK/Qty di kiri Model/Style, Qty rata kiri, lebar
+  Lotcode diprioritaskan.
+
+V15
+- Lebar kolom menyesuaikan teks; lotcode panjang dipotong dengan "...".
+
+V14
+- Usulan lot baru hanya muncul bila tidak ada lotcode yang
+  sama/mirip; README & alat bantu.
+
+V12-V13
+- Border tabel per rak (bukan per kolom).
+
+V11
+- Lotcode di kolom paling depan; pencarian menggantikan filter.
+
+V10
+- Penjaga versi index.html <-> app.js.
+
+V6-V9
+- Menu (tema terang/gelap, warna dasar, tampilan), pilihan kolom
+  tabel (Lotcode tetap), hapus lotcode.
+
+V1-V5
+- Tampilan Maps sesuai desain, dialog Tambah Baris dengan pencarian
+  lotcode, rak A/B + STG, huruf besar otomatis, perbaikan cache
+  Service Worker.
+
+Awal
+- Prototipe dengan JSONBin.io, kemudian diganti Supabase (JSONBin:
+  limit 100 KB per bin, key tidak aman di klien).
