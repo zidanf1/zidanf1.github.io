@@ -1,11 +1,44 @@
 WAREHOUSE - MAPS
 RIWAYAT PERUBAHAN
-Versi terbaru: 41
+Versi terbaru: 44
 ==================================================
 
 Format: versi - perubahan. Yang terbaru di atas.
 (Catatan: riwayat sebelum V37 diambil dari README bagian 14.)
 
+
+V44
+- Form Lot baru dipindah dari pop-up menjadi PANEL tepat di bawah
+  kolom cari lotcode.
+- Tombol tambah sekarang hanya IKON "+" (ketuk untuk membuka, ketuk
+  lagi untuk menutup).
+- Di panel: Enter = Buat lot, Esc = tutup panel (dialog baris tetap).
+- Selama panel terbuka, form lot otomatis di bawah daftar dan usulan
+  "+ Lot baru" disembunyikan agar tidak dobel.
+- Tes: 151 pemeriksaan.
+
+V43
+- Tombol "+ Tambah" sekarang membuka FORM LOT BARU (dialog berisi
+  Lotcode, Model, Style, SPK, Qty), bukan langsung membuat lot dari
+  teks pencarian. Lotcode terisi dari teks yang diketik bila berupa
+  lotcode (tanpa spasi dan belum ada), dan bisa diubah.
+- "Buat lot" memindahkan isian ke form lot di dialog baris; lot
+  tersimpan bersama baris saat menekan Simpan.
+- Ditolak: lotcode kosong, berspasi, atau sudah ada; qty bukan angka.
+- Enter di kolom cari tetap berfungsi seperti sebelumnya.
+- Tes: 145 pemeriksaan.
+
+V42
+- Tombol "+ Tambah" di samping kolom cari lotcode: membuat lot baru
+  dari teks yang diketik (sama seperti Enter). Kolom kosong atau lot
+  sudah ada -> muncul pesan petunjuk.
+- Pencarian daftar lot kini mencakup semua kolom: lotcode, model,
+  style, SPK, dan qty. Beberapa kata dipisah spasi: semuanya harus
+  cocok (di kolom mana pun), mis. "AJ4 3000". Teks yang cocok
+  di-highlight; baris daftar kini menampilkan style dan SPK.
+- Teks berspasi (pencarian beberapa kata) tidak lagi memunculkan
+  usulan "+ Lot baru" / form lot baru otomatis.
+- Tes: 140 pemeriksaan.
 
 V41
 - Riwayat perubahan data rak dan lotcode: menu (tiga garis) ->

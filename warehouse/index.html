@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Warehouse</title><meta name="app-version" content="41"><meta name="theme-color" content="#3d7ab5">
+<title>Warehouse</title><meta name="app-version" content="44"><meta name="theme-color" content="#3d7ab5">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icons/icon-192.png">
 <style>
 :root{color-scheme:light dark;--card:#fff;--row:#d7dee7;--hov:#f3f7fb;--sub:#667;--bd:#c8d0da;--bl:#3d7ab5;--dk:#2c5f8a;--lt:#e9f0f8;--gr:#137a48;--bg:#f4f6f9;--tx:#1d2733;--ln:#dfe5ec}
@@ -52,6 +52,9 @@ dialog{padding:0;border-radius:14px;width:min(92vw,440px)}
 #hs .db{max-height:calc(100vh - 110px);max-height:calc(100dvh - 110px);overflow:auto}#hsq{width:100%;text-transform:uppercase}#hsq::placeholder{text-transform:none}
 .hd{font-size:12px;font-weight:700;color:var(--sub);margin:14px 0 4px;text-transform:uppercase;letter-spacing:.03em}
 .hl{display:flex;gap:10px;padding:5px 0;border-bottom:1px solid var(--ln);font-size:14px;line-height:1.4}.hl span:first-child{color:var(--sub);flex:none;font-variant-numeric:tabular-nums}.hl span:last-child{min-width:0;overflow-wrap:anywhere}
+#nl input{width:100%;box-sizing:border-box}.nlp{margin-top:8px;padding:6px 12px 12px;border:1px solid var(--bd);border-radius:8px;background:var(--card)}.nlt{font-weight:700;font-size:13px;margin-top:6px}.nlb{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}.nlgo{background:var(--bl);border-color:var(--bl);color:#fff}
+#lotAdd{width:46px;padding:0;display:grid;place-items:center}#lotAdd[aria-expanded="true"]{background:var(--lt);border-color:var(--bl);color:var(--dk)}
+.lrow{display:flex;gap:8px;align-items:stretch}.lrow input{flex:1;min-width:0}.lrow .btn{flex:none}
 .o>div{min-width:0}.o small{display:block;color:var(--sub);font-size:12px;font-weight:400}.o .rt{text-align:right;font-size:12px;align-self:center}.o .rt.n{color:var(--dk);font-weight:600}.o.more{justify-content:center;color:var(--dk);font-weight:600}
 .o mark{background:#ffe58a;color:inherit;border-radius:2px}
 .ls{margin-top:8px;font-size:12px;color:var(--sub)}.ls b{font-weight:400;margin-right:6px}
@@ -206,7 +209,7 @@ td.lc{max-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     <div class="seg" data-key="size"><button data-v="s">Kecil</button><button data-v="m">Normal</button><button data-v="l">Besar</button></div>
     <div class="mh2">Kepadatan baris</div>
     <div class="seg" data-key="dens"><button data-v="c">Rapat</button><button data-v="n">Nyaman</button></div>
-    <hr><small>Versi 41</small>
+    <hr><small>Versi 44</small>
   </div>
 </header>
 <div id="toasts" role="status" aria-live="polite"></div>
@@ -224,7 +227,15 @@ td.lc{max-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   <div class="dh"><h3 id="dt">Tambah Baris</h3><button type="button" class="x" id="cx" aria-label="Tutup">✕</button></div>
   <div class="db">
     <label for="rak">IDRak</label><div class="ac" id="acRak" hidden></div><select id="rak"></select><input id="rakNew" spellcheck="false" autocorrect="off" autocapitalize="characters" placeholder="ID rak baru, mis. A7-1" hidden autocomplete="off">
-    <label for="q">Lotcode</label><input id="q" spellcheck="false" autocorrect="off" autocapitalize="characters" placeholder="Cari lotcode..." autocomplete="off">
+    <label for="q">Lotcode</label><div class="lrow"><input id="q" spellcheck="false" autocorrect="off" autocapitalize="characters" placeholder="Cari lotcode, model, style, SPK, qty..." autocomplete="off"><button type="button" class="btn" id="lotAdd" aria-label="Tambah lot baru" aria-expanded="false" aria-controls="nl" title="Tambah lot baru"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+    <div id="nl" class="nlp" hidden>
+      <div class="nlt">Lot baru</div>
+      <label for="nlLot">Lotcode</label><input id="nlLot" spellcheck="false" autocorrect="off" autocapitalize="characters" autocomplete="off" placeholder="Lotcode baru, mis. J12T001">
+      <div class="row2"><div><label for="nlModel">Model</label><input id="nlModel" spellcheck="false" autocorrect="off" autocapitalize="characters" autocomplete="off"></div><div><label for="nlStyle">Style</label><input id="nlStyle" spellcheck="false" autocorrect="off" autocapitalize="characters" autocomplete="off"></div></div>
+      <div class="row2"><div><label for="nlSpk">SPK</label><input id="nlSpk" spellcheck="false" autocorrect="off" autocapitalize="characters" autocomplete="off"></div><div><label for="nlQty">Qty</label><input id="nlQty" type="number" min="0" inputmode="numeric"></div></div>
+      <div id="nlMsg" class="msg" hidden></div>
+      <div class="nlb"><button type="button" class="btn" id="nlCancel">Batal</button><button type="button" class="btn nlgo" id="nlOk">Buat lot</button></div>
+    </div>
     <div id="lotSug" class="ls"></div><div id="lotMod" class="ls lm" aria-label="Filter model"></div><div id="lotCnt" class="lcnt"></div>
     <div id="opts" role="listbox"></div>
     <div id="lotMsg" class="msg" hidden></div>
@@ -292,5 +303,5 @@ td.lc{max-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 <script>(function(){function whFix(msg){var ok=false;try{ok=sessionStorage.getItem('wh_fix')}catch(e){}
  if(!ok){try{sessionStorage.setItem('wh_fix','1')}catch(e){}
   Promise.all([navigator.serviceWorker?navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}):0,window.caches?caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}):0]).then(function(){location.reload()},function(){location.reload()});return}
- var d=document.createElement('div');d.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99;background:#b3261e;color:#fff;padding:10px 14px;font:14px sans-serif';d.textContent=msg;document.body.appendChild(d)}if(window.WH_VER!=='41')whFix('app.js tidak sama versinya dengan index.html. Ganti keduanya dengan isi warehouse-final.zip terbaru, lalu tekan Ctrl+Shift+R.')})();</script>
+ var d=document.createElement('div');d.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99;background:#b3261e;color:#fff;padding:10px 14px;font:14px sans-serif';d.textContent=msg;document.body.appendChild(d)}if(window.WH_VER!=='44')whFix('app.js tidak sama versinya dengan index.html. Ganti keduanya dengan isi warehouse-final.zip terbaru, lalu tekan Ctrl+Shift+R.')})();</script>
 </body></html>
