@@ -1,0 +1,3054 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0e14" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Studio Scanlation AI — Comic Translator &amp; Typesetter</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:ital,wght@0,700;1,700&family=Inter:wght@400;500;600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            comic: ['"Comic Neue"', 'cursive'],
+            hand: ['"Patrick Hand"', 'cursive'],
+            sfx: ['"Bangers"', 'cursive'],
+          },
+          colors: {
+            studio: {
+              bg: '#0b0e14',
+              panel: '#12161f',
+              card: '#181e2a',
+              border: '#262f40',
+              accent: '#6366f1',
+              accentHover: '#4f46e5',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #12161f; }
+    ::-webkit-scrollbar-thumb { background: #2d3748; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #4a5568; }
+
+    .checkerboard {
+      background-color: #0d1117;
+      background-image:
+        linear-gradient(45deg, #151b24 25%, transparent 25%),
+        linear-gradient(-45deg, #151b24 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #151b24 75%),
+        linear-gradient(-45deg, transparent 75%, #151b24 75%);
+      background-size: 24px 24px;
+      background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+    }
+
+    @keyframes pulse-border {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.5); }
+      50% { box-shadow: 0 0 0 6px rgba(99, 102, 241, 0); }
+    }
+    .ai-glow { animation: pulse-border 2s infinite; }
+    #comicCanvas { touch-action: none; }
+    body { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+    body.h-screen { height: 100vh; height: 100dvh; }
+    input, textarea, select { -webkit-user-select: text; user-select: text; }
+    #canvasViewport { touch-action: pan-x pan-y; }
+    @media (max-width: 767px) {
+      #canvasViewport { padding: 8px !important; }
+      #canvasViewport.sheet-open { padding-bottom: 54vh !important; }
+      #mainWorkspace { padding-bottom: calc(56px + env(safe-area-inset-bottom)); }
+      #leftPanel, #rightPanel { position: fixed; z-index: 45; transition: transform .22s ease; box-shadow: 0 0 40px rgba(0,0,0,.6); }
+      #leftPanel { top: 56px; bottom: calc(56px + env(safe-area-inset-bottom)); left: 0; width: min(88vw, 340px); transform: translateX(-105%); }
+      #rightPanel { left: 0; right: 0; width: auto; bottom: calc(56px + env(safe-area-inset-bottom)); max-height: 52vh; border-left: 0; border-top: 1px solid #262f40; border-radius: 16px 16px 0 0; transform: translateY(110%); }
+      #leftPanel.mob-open, #rightPanel.mob-open { transform: none; }
+      #mergeMenu { position: fixed !important; left: 8px !important; right: 8px !important; top: 108px !important; transform: none !important; width: auto !important; margin: 0 !important; }
+      .backdrop-blur { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+      #saveAsModal > div, #apiModal > div, #mergeModal > div { max-height: 92vh; overflow-y: auto; }
+      input:not([type=checkbox]):not([type=range]):not([type=color]), textarea, select { font-size: 16px !important; }
+      #toast { bottom: calc(72px + env(safe-area-inset-bottom)); max-width: 92vw; }
+    }
+    @media (min-width: 768px) { #mobNav, #mobBackdrop { display: none !important; } }
+  </style>
+</head>
+<body class="bg-studio-bg text-slate-200 font-sans h-screen flex flex-col overflow-hidden select-none">
+
+  <!-- TOP HEADER -->
+  <header class="h-14 bg-studio-panel border-b border-studio-border px-4 flex items-center justify-between shrink-0 z-30">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
+        </svg>
+      </div>
+      <div class="hidden sm:block">
+        <div class="flex items-center gap-2">
+          <h1 class="font-bold text-sm tracking-tight text-white">Studio Scanlation AI</h1>
+          <span class="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">v4.0 Mobile</span>
+        </div>
+        <p class="text-[11px] text-slate-400 hidden sm:block">Comic Translator, Register Analyzer &amp; Save As Exporter</p>
+      </div>
+    </div>
+
+    <!-- Center Tools -->
+    <div class="flex items-center gap-1.5 bg-studio-card p-1 rounded-lg border border-studio-border">
+      <button id="toolSelect" onclick="setTool('select')" title="Pilih & Pindahkan Balon (V)" class="px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 bg-indigo-600 text-white shadow transition">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5" /></svg>
+        <span class="hidden md:inline">Pilih / Edit</span>
+      </button>
+      <button id="toolDraw" onclick="setTool('draw')" title="Gambar Balon Baru Manual (B)" class="px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 text-slate-300 hover:bg-slate-800 transition">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+        <span class="hidden md:inline">Buat Balon</span>
+      </button>
+      <div class="h-4 w-[1px] bg-studio-border mx-1"></div>
+      <button id="btnCompare" onmousedown="setCompare(true)" onmouseup="setCompare(false)" onmouseleave="setCompare(false)" ontouchstart="setCompare(true)" ontouchend="setCompare(false)" title="Tahan untuk melihat gambar asli" class="px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 text-amber-300 hover:bg-amber-500/10 transition">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+        <span class="hidden lg:inline">Tahan: Lihat Asli</span>
+      </button>
+    </div>
+
+    <!-- Right Actions -->
+    <div class="flex items-center gap-2">
+      <!-- API Key Button -->
+      <button onclick="openApiModal()" id="btnApiKey" title="Atur Gemini API Key" class="px-2.5 py-1.5 rounded-lg bg-studio-card hover:bg-slate-800 border border-studio-border text-xs font-medium text-slate-300 flex items-center gap-1.5 transition">
+        <span id="apiStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+        <span class="hidden xl:inline">API Key</span>
+      </button>
+
+      <!-- Load Project JSON -->
+      <label for="projectInput" title="Buka File Proyek (.json)" class="cursor-pointer px-2.5 py-1.5 rounded-lg bg-studio-card hover:bg-slate-800 border border-studio-border text-xs font-medium text-slate-300 flex items-center gap-1.5 transition">
+        <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z" /></svg>
+        <span class="hidden lg:inline">Buka Proyek</span>
+      </label>
+      <input id="projectInput" type="file" accept=".json,application/json" class="hidden" onchange="handleProjectLoad(event)" />
+
+      <!-- Upload Image / CBZ -->
+      <label for="fileInput" class="cursor-pointer px-3 py-1.5 rounded-lg bg-studio-card hover:bg-slate-800 border border-studio-border text-xs font-medium text-slate-200 flex items-center gap-1.5 transition">
+        <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+        <span class="hidden sm:inline">Upload Komik / CBZ</span>
+      </label>
+      <input id="fileInput" type="file" accept="image/*,.cbz,.zip,application/zip,application/x-cbz" multiple class="hidden" onchange="handleFileUpload(event)" />
+
+      <!-- SAVE AS BUTTON + DROPDOWN -->
+      <div class="relative" id="saveAsWrapper">
+        <button onclick="openSaveAsModal()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white flex items-center gap-1.5 shadow-lg shadow-emerald-600/20 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" /></svg>
+          <span class="hidden sm:inline">Save As...</span>
+          <svg class="w-3 h-3 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <div id="mainWorkspace" class="flex-1 flex overflow-hidden">
+
+    <!-- LEFT SIDEBAR: AI CONTROLS & SAMPLES -->
+    <aside id="leftPanel" class="w-72 bg-studio-panel border-r border-studio-border flex flex-col shrink-0 overflow-y-auto">
+      
+      <!-- AI Translation Config -->
+      <div class="p-4 border-b border-studio-border space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Terjemahan AI</span>
+          <span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">Gemini Vision</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Bahasa Asal</label>
+            <select id="sourceLang" class="w-full bg-studio-card border border-studio-border rounded-lg px-2 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500">
+              <option value="auto" selected>Auto Deteksi</option>
+              <option value="Japanese">Jepang (Manga)</option>
+              <option value="Korean">Korea (Manhwa)</option>
+              <option value="Chinese">Mandarin (Manhua)</option>
+              <option value="English">Inggris (Comic)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Terjemahkan Ke</label>
+            <select id="targetLang" class="w-full bg-studio-card border border-studio-border rounded-lg px-2 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500">
+              <option value="Indonesian" selected>Bahasa Indonesia</option>
+              <option value="English">English</option>
+              <option value="Japanese">日本語 (Japanese)</option>
+              <option value="Korean">한국어 (Korean)</option>
+              <option value="Chinese">中文 (Simplified)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- REGISTER / FORMAL VS INFORMAL SECTION -->
+        <div class="pt-1 border-t border-studio-border/60 space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-[11px] font-medium text-indigo-300 flex items-center gap-1">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z" /></svg>
+              <span>Register &amp; Kesopanan</span>
+            </label>
+            <span id="detectedRegisterBadge" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-studio-border">Belum dipindai</span>
+          </div>
+
+          <div>
+            <label class="block text-[10px] text-slate-400 mb-1">Gaya Register Terjemahan</label>
+            <select id="registerStyle" class="w-full bg-studio-card border border-studio-border rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500">
+              <option value="auto" selected>Otomatis (Ikuti Konteks Asli)</option>
+              <option value="formal">Formal / Baku (Anda / Saya)</option>
+              <option value="informal">Informal / Santai (Aku / Kamu)</option>
+              <option value="casual_slang">Gaul / Slang (Lo / Gue)</option>
+              <option value="dramatic">Dramatis / Klasik / Sastra</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-[10px] text-slate-400 mb-1">Kata Ganti &amp; Honorifik</label>
+            <select id="pronounRule" class="w-full bg-studio-card border border-studio-border rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500">
+              <option value="adaptive" selected>Adaptif sesuai lawan bicara</option>
+              <option value="keep_honorific">Pertahankan Honorifik (-san, Hyung, Oppa)</option>
+              <option value="localize_honorific">Lokal (Kak, Bang, Tuan/Nona)</option>
+              <option value="strict_aku_kamu">Kunci: Aku / Kamu</option>
+              <option value="strict_lo_gue">Kunci: Lo / Gue</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-1">
+          <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+            <input id="autoCoverBubble" type="checkbox" checked onchange="setAutoCoverBubble(this.checked)" class="rounded accent-indigo-500" />
+            <span>Tutupi latar balon otomatis saat translate</span>
+          </label>
+        </div>
+        <div class="space-y-1.5 pt-1 border-t border-studio-border/60">
+          <label class="block text-[10px] text-indigo-300 font-medium">Glosarium (satu baris: Asli = Terjemahan)</label>
+          <textarea id="glossaryInput" rows="3" oninput="saveGlossary()" placeholder="先輩 = Senpai&#10;Hunter Guild = Guild Pemburu" class="w-full bg-studio-card border border-studio-border rounded-lg px-2 py-1.5 text-[11px] text-slate-200 focus:outline-none focus:border-indigo-500"></textarea>
+          <input id="storyContext" oninput="saveGlossary()" placeholder="Konteks cerita / hubungan karakter (opsional)" class="w-full bg-studio-card border border-studio-border rounded-lg px-2 py-1.5 text-[11px] text-slate-200 focus:outline-none focus:border-indigo-500" />
+          <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer"><input id="skipDonePages" type="checkbox" checked class="rounded accent-indigo-500" /><span>Batch: lewati halaman yang sudah ada balon</span></label>
+        </div>
+        <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer"><input id="autoClearOnTranslate" type="checkbox" checked class="rounded accent-indigo-500" /><span>Auto clear teks asli saat translate</span></label>
+        <button id="btnAutoTranslate" onclick="runAutoTranslate()" class="w-full py-2.5 px-3 rounded-lg bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-xs font-semibold text-white shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2 transition ai-glow">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+          <span>Deteksi &amp; Terjemahkan Halaman Ini</span>
+        </button>
+
+        <!-- Batch Translate All Pages (Visible when >1 page) -->
+        <button id="btnBatchTranslate" onclick="runBatchTranslate()" class="hidden w-full py-2 px-3 rounded-lg bg-indigo-950/80 hover:bg-indigo-900/80 border border-indigo-500/40 text-xs font-semibold text-indigo-200 flex items-center justify-center gap-2 transition">
+          <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg>
+          <span id="batchBtnLabel">Terjemahkan Semua Halaman</span>
+        </button>
+
+        <button id="btnMergeStrip" onclick="openMergeModal()" class="hidden w-full py-2 px-3 rounded-lg bg-studio-card hover:bg-slate-800 border border-studio-border text-xs font-medium text-slate-200 transition">🖼️ Gabung Gambar Pilihan...</button>
+        <div id="aiStatusBox" class="hidden rounded-lg bg-studio-card border border-studio-border p-2.5 text-xs">
+          <div class="flex items-center gap-2 text-indigo-300 font-medium">
+            <svg class="w-4 h-4 animate-spin shrink-0" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+            </svg>
+            <span id="aiStatusText">Memindai balon kata...</span>
+            <button onclick="cancelAi()" class="ml-auto px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[10px]">Batal</button>
+          </div>
+          <div id="batchProgressWrap" class="hidden mt-2">
+            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+              <div id="batchProgressBar" class="h-full bg-indigo-500 transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sample Comics -->
+      <div class="p-4 border-b border-studio-border space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Sampel Komik Uji Coba</span>
+          <span class="text-[10px] text-slate-500">Klik untuk muat</span>
+        </div>
+        <div class="grid grid-cols-1 gap-2">
+          <button onclick="loadSampleComic('manga')" class="text-left p-2.5 rounded-lg bg-studio-card hover:bg-slate-800 border border-studio-border transition group">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-200 group-hover:text-indigo-300">🇯🇵 Manga: Duel Akademi</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">JP</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-0.5">Dialog formal (Keigo) vs santai</p>
+          </button>
+
+          <button onclick="loadSampleComic('manhwa')" class="text-left p-2.5 rounded-lg bg-studio-card hover:bg-slate-800 border border-studio-border transition group">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-200 group-hover:text-indigo-300">🇰🇷 Manhwa: Hunter Guild</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">KR</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-0.5">Jondaetmal (formal) &amp; Banmal</p>
+          </button>
+
+          <button onclick="loadSampleComic('comic')" class="text-left p-2.5 rounded-lg bg-studio-card hover:bg-slate-800 border border-studio-border transition group">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-200 group-hover:text-indigo-300">🇺🇸 Sci-Fi: Cyber Patrol</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">EN</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-0.5">Protokol komando vs slang kru</p>
+          </button>
+        </div>
+      </div>
+
+      <!-- Detected Balloons List -->
+      <div class="p-4 flex-1 flex flex-col min-h-0">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Daftar Balon (<span id="balloonCount">0</span>)</span>
+          <span class="flex gap-2"><button onclick="findReplaceAll()" class="text-[11px] text-indigo-300 hover:text-indigo-200">Cari &amp; Ganti</button><button onclick="clearAllBalloons()" class="text-[11px] text-rose-400 hover:text-rose-300">Hapus Semua</button></span>
+        </div>
+        <button onclick="toggleAutoClearAll()" title="Hapus teks asli di semua balon halaman ini" class="w-full mb-2 py-1.5 rounded bg-studio-card hover:bg-slate-800 border border-studio-border text-[10px] font-medium text-slate-200">🧹 Auto Clear Teks Asli (halaman ini)</button>
+        <div id="balloonList" class="space-y-1.5 overflow-y-auto flex-1 pr-1">
+          <div class="text-center py-8 px-3 border border-dashed border-studio-border rounded-lg">
+            <p class="text-xs text-slate-400">Belum ada balon terjemahan.</p>
+            <p class="text-[11px] text-slate-500 mt-1">Upload gambar / file <b>.cbz</b> lalu klik <b>Deteksi &amp; Terjemahkan</b>.</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER CANVAS AREA -->
+    <main class="flex-1 flex flex-col bg-studio-bg relative overflow-hidden">
+      <!-- Top Canvas Sub-bar (Zoom + CBZ Archive Info) -->
+      <div class="h-10 bg-studio-panel/80 backdrop-blur border-b border-studio-border px-4 flex items-center justify-between text-xs text-slate-400 shrink-0 relative z-20">
+        <div class="hidden md:flex items-center gap-3 min-w-0">
+          <span id="imageInfoText" class="truncate max-w-[200px]">Memuat sampel...</span>
+          <span id="archiveBadge" class="hidden items-center gap-1 px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-[11px] font-medium">
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" /></svg>
+            <span id="archiveNameText">chapter.cbz</span>
+          </span>
+        </div>
+
+        <!-- Page Navigation Controls (Shown when multiple pages exist) -->
+        <div id="pageNavControls" class="hidden items-center gap-1.5 bg-studio-card px-2 py-0.5 rounded-lg border border-studio-border">
+          <button onclick="prevPage()" id="btnPrevPage" title="Halaman Sebelumnya (Alt + Kiri)" class="p-1 rounded hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none text-slate-200">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
+          </button>
+          <span class="text-[11px] font-semibold text-slate-200 px-1.5">
+            Hal <span id="currentPageNum">1</span> / <span id="totalPagesNum">1</span>
+          </span>
+          <button onclick="nextPage()" id="btnNextPage" title="Halaman Berikutnya (Alt + Kanan)" class="p-1 rounded hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none text-slate-200">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+          </button>
+          <div class="relative ml-1 pl-1.5 border-l border-studio-border">
+            <button onclick="toggleMergeMenu(event)" title="Gabungkan halaman ini dengan halaman di sekitarnya" class="px-2 py-0.5 rounded hover:bg-slate-700 text-[11px] font-semibold text-indigo-200 whitespace-nowrap">🖼️ Gabung ▾</button>
+            <div id="mergeMenu" onclick="event.stopPropagation()" class="hidden absolute left-1/2 -translate-x-1/2 top-full mt-2 w-72 bg-studio-panel border border-studio-border rounded-xl shadow-2xl p-1.5 z-50 space-y-0.5">
+              <button id="mmPrev" onclick="mergeAdjacent('prev')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-xs text-slate-200 disabled:opacity-40 disabled:pointer-events-none"></button>
+              <button id="mmNext" onclick="mergeAdjacent('next')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-xs text-slate-200 disabled:opacity-40 disabled:pointer-events-none"></button>
+              <button id="mmBoth" onclick="mergeAdjacent('both')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-xs text-slate-200 disabled:opacity-40 disabled:pointer-events-none"></button>
+              <div class="flex items-center justify-between px-2.5 py-1.5 text-[11px] text-slate-400">
+                <span>Arah susun</span>
+                <select id="quickMergeDir" class="bg-studio-card border border-studio-border rounded px-1.5 py-1 text-[11px] text-slate-200">
+                  <option value="v" selected>Atas → Bawah</option>
+                  <option value="h">Kiri → Kanan</option>
+                </select>
+              </div>
+              <div class="border-t border-studio-border my-1"></div>
+              <button onclick="closeMergeMenu(); openMergeModal()" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-xs text-slate-300">📋 Pilih halaman manual...</button>
+              <button id="mmUndo" onclick="undoMerge()" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-xs text-amber-300 disabled:opacity-40 disabled:pointer-events-none">↩ Urungkan gabungan terakhir</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Zoom Controls -->
+        <div class="flex items-center gap-2">
+          <button onclick="undo()" title="Undo (Ctrl+Z)" class="px-2 py-0.5 rounded bg-studio-card hover:bg-slate-800 border border-studio-border text-slate-200">↶</button>
+          <button onclick="redo()" title="Redo (Ctrl+Y)" class="px-2 py-0.5 rounded bg-studio-card hover:bg-slate-800 border border-studio-border text-slate-200">↷</button>
+          <button onclick="changeZoom(-0.1)" class="hidden md:inline-block px-2 py-0.5 rounded bg-studio-card hover:bg-slate-800 border border-studio-border text-slate-200">-</button>
+          <span id="zoomLabel" class="hidden md:inline w-12 text-center font-mono text-slate-200">100%</span>
+          <button onclick="changeZoom(0.1)" class="hidden md:inline-block px-2 py-0.5 rounded bg-studio-card hover:bg-slate-800 border border-studio-border text-slate-200">+</button>
+          <button onclick="fitToScreen()" class="px-2 py-0.5 rounded bg-studio-card hover:bg-slate-800 border border-studio-border text-slate-300">Fit</button>
+        </div>
+      </div>
+
+      <!-- Scrollable Viewport with Drag & Drop support -->
+      <div id="canvasViewport" class="flex-1 overflow-auto checkerboard flex p-8 relative"
+           ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)">
+        
+        <!-- Drop Overlay -->
+        <div id="dropOverlay" class="hidden absolute inset-4 rounded-2xl border-2 border-dashed border-indigo-400 bg-indigo-950/80 backdrop-blur-sm z-40 flex flex-col items-center justify-center pointer-events-none">
+          <svg class="w-12 h-12 text-indigo-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" /></svg>
+          <p class="text-sm font-bold text-white">Lepaskan Gambar Komik, File .CBZ, atau Proyek .JSON</p>
+          <p class="text-xs text-indigo-300 mt-1">Mendukung PNG, JPG, WEBP, arsip CBZ/ZIP, dan proyek JSON</p>
+        </div>
+
+        <div id="canvasWrapper" class="relative shadow-2xl shadow-black/80 m-auto shrink-0">
+          <canvas id="comicCanvas" class="block rounded-sm"></canvas>
+        </div>
+      </div>
+
+      <!-- Bottom Thumbnail Strip for Multi-Page / CBZ -->
+      <div id="thumbnailStrip" class="hidden h-24 bg-studio-panel border-t border-studio-border px-3 py-2 flex items-center gap-2.5 overflow-x-auto shrink-0">
+      </div>
+    </main>
+
+    <!-- RIGHT SIDEBAR: BALLOON TYPESETTING INSPECTOR -->
+    <aside id="rightPanel" class="w-80 bg-studio-panel border-l border-studio-border flex flex-col shrink-0 overflow-y-auto">
+      <div class="p-4 border-b border-studio-border flex items-center justify-between sticky top-0 bg-studio-panel z-10">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Properti Balon &amp; Tipografi</span>
+        <button onclick="closeSheets()" class="md:hidden px-2 text-slate-400 hover:text-white">✕</button>
+      </div>
+
+      <div id="noSelectionState" class="p-6 text-center my-auto">
+        <div class="w-12 h-12 rounded-full bg-studio-card border border-studio-border flex items-center justify-center mx-auto mb-3 text-slate-400">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+        </div>
+        <p class="text-xs font-medium text-slate-300">Tidak ada balon dipilih</p>
+        <p class="text-[11px] text-slate-500 mt-1 leading-relaxed">Klik balon kata di kanvas untuk mengedit terjemahan, register bahasa, bentuk masker, warna, dan font.<br><br><span class="text-slate-400">Pintasan: Ctrl+Z / Ctrl+Y undo-redo · Panah geser (Shift ×10) · Tab balon berikut · Ctrl+D duplikat · Ctrl+Scroll zoom · Klik ganda = edit teks</span></p>
+      </div>
+
+      <div id="editorControls" class="hidden p-4 space-y-4">
+        <!-- Register Analysis Card -->
+        <div id="propRegisterCard" class="p-2.5 rounded-lg bg-indigo-950/40 border border-indigo-500/30 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-indigo-300">Analisis Register Dialog</span>
+            <span id="propRegisterTag" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-200 border border-indigo-400/30">Netral</span>
+          </div>
+          <p id="propRegisterNote" class="text-[11px] text-slate-300 leading-snug">Belum ada catatan linguistik.</p>
+          <div class="pt-1 border-t border-indigo-500/20">
+            <span class="block text-[10px] text-slate-400 mb-1">Ubah Nuansa Balon Ini:</span>
+            <div class="grid grid-cols-3 gap-1">
+              <button onclick="rephraseSelectedBalloon('formal')" class="py-1 px-1.5 rounded bg-studio-card hover:bg-indigo-600 text-[10px] font-medium text-slate-200 hover:text-white border border-studio-border transition">🎩 Formal</button>
+              <button onclick="rephraseSelectedBalloon('informal')" class="py-1 px-1.5 rounded bg-studio-card hover:bg-indigo-600 text-[10px] font-medium text-slate-200 hover:text-white border border-studio-border transition">💬 Santai</button>
+              <button onclick="rephraseSelectedBalloon('casual_slang')" class="py-1 px-1.5 rounded bg-studio-card hover:bg-indigo-600 text-[10px] font-medium text-slate-200 hover:text-white border border-studio-border transition">🔥 Gaul</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Original Text Reference -->
+        <div>
+          <label class="block text-[11px] font-medium text-slate-400 mb-1">Teks Asli (Terdeteksi)</label>
+          <div id="propOriginalText" class="w-full bg-studio-bg border border-studio-border rounded-lg px-2.5 py-1.5 text-xs text-slate-400 italic min-h-[32px]">-</div>
+        </div>
+
+        <!-- Translated Text -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-[11px] font-medium text-slate-300">Teks Terjemahan</label>
+            <button onclick="retranslateSingle()" class="text-[10px] text-indigo-400 hover:text-indigo-300">Terjemah Ulang AI</button>
+          </div>
+          <textarea id="propText" rows="3" oninput="updateSelectedProp('text', this.value)" class="w-full bg-studio-card border border-studio-border rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 leading-relaxed" placeholder="Ketik terjemahan..."></textarea>
+        </div>
+
+        <!-- Mask Shape & Background Fill -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Bentuk Masker</label>
+            <select id="propShape" onchange="updateSelectedProp('shape', this.value)" class="w-full bg-studio-card border border-studio-border rounded-lg px-2 py-1.5 text-xs text-slate-200">
+              <option value="ellipse">Oval (Balon)</option>
+              <option value="roundrect">Kotak Tumpul</option>
+              <option value="rect">Kotak Tajam</option>
+              <option value="none">Tanpa Masker (SFX)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Warna Latar</label>
+            <div class="flex items-center gap-1.5">
+              <input id="propBgColor" type="color" oninput="updateSelectedProp('bgColor', this.value)" class="w-8 h-7 rounded bg-transparent border border-studio-border cursor-pointer" />
+              <button onclick="setQuickBg('#ffffff')" class="w-6 h-6 rounded-full bg-white border border-slate-500" title="Putih"></button>
+              <button onclick="setQuickBg('#0f172a')" class="w-6 h-6 rounded-full bg-slate-900 border border-slate-500" title="Hitam"></button>
+              <button onclick="autoSampleBg()" class="px-1.5 py-1 rounded bg-studio-card border border-studio-border text-[10px] text-slate-300 hover:bg-slate-800" title="Ambil warna otomatis dari gambar">Auto</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Font Family & Text Color -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Gaya Font Komik</label>
+            <select id="propFont" onchange="updateSelectedProp('fontFamily', this.value)" class="w-full bg-studio-card border border-studio-border rounded-lg px-2 py-1.5 text-xs text-slate-200">
+              <option value="'Comic Neue', cursive">Comic Neue</option>
+              <option value="'Patrick Hand', cursive">Patrick Hand</option>
+              <option value="'Bangers', cursive">Bangers (SFX)</option>
+              <option value="'Inter', sans-serif">Clean Sans</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Warna Teks</label>
+            <div class="flex items-center gap-1.5">
+              <input id="propTextColor" type="color" oninput="updateSelectedProp('textColor', this.value)" class="w-8 h-7 rounded bg-transparent border border-studio-border cursor-pointer" />
+              <button onclick="setQuickText('#0f172a')" class="w-6 h-6 rounded-full bg-slate-900 border border-slate-500" title="Hitam"></button>
+              <button onclick="setQuickText('#ffffff')" class="w-6 h-6 rounded-full bg-white border border-slate-500" title="Putih"></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Font Size & Outline -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+              <span>Ukuran Font</span>
+              <span id="propFontSizeVal">18px</span>
+            </div>
+            <input id="propFontSize" type="range" min="10" max="64" value="18" oninput="updateSelectedProp('fontSize', parseInt(this.value))" class="w-full accent-indigo-500" />
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+              <span>Outline Teks</span>
+              <span id="propStrokeVal">0px</span>
+            </div>
+            <input id="propStrokeWidth" type="range" min="0" max="8" value="0" oninput="updateSelectedProp('strokeWidth', parseInt(this.value))" class="w-full accent-indigo-500" />
+          </div>
+        </div>
+
+        <!-- Position & Size Fine Tuning -->
+        <div class="pt-2 border-t border-studio-border">
+          <span class="block text-[11px] text-slate-400 mb-2">Posisi &amp; Dimensi (px)</span>
+          <div class="grid grid-cols-4 gap-1.5 text-center">
+            <div>
+              <label class="text-[10px] text-slate-500">X</label>
+              <input id="propX" type="number" onchange="updateSelectedProp('x', parseInt(this.value))" class="w-full bg-studio-card border border-studio-border rounded px-1 py-1 text-xs text-center" />
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-500">Y</label>
+              <input id="propY" type="number" onchange="updateSelectedProp('y', parseInt(this.value))" class="w-full bg-studio-card border border-studio-border rounded px-1 py-1 text-xs text-center" />
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-500">Lebar</label>
+              <input id="propW" type="number" onchange="updateSelectedProp('w', parseInt(this.value))" class="w-full bg-studio-card border border-studio-border rounded px-1 py-1 text-xs text-center" />
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-500">Tinggi</label>
+              <input id="propH" type="number" onchange="updateSelectedProp('h', parseInt(this.value))" class="w-full bg-studio-card border border-studio-border rounded px-1 py-1 text-xs text-center" />
+            </div>
+          </div>
+        </div>
+
+        <label class="flex items-center gap-2 pt-2 text-[11px] text-slate-300 cursor-pointer"><input id="propAutoClear" type="checkbox" onchange="updateSelectedProp('autoClear', this.checked)" class="rounded accent-indigo-500" /><span>🧹 Bersihkan teks asli di balon ini</span></label>
+        <button onclick="fitSelectedInside()" title="Pindahkan balon kembali sepenuhnya ke dalam gambar" class="w-full mt-2 py-1.5 rounded-lg bg-studio-card hover:bg-slate-800 border border-studio-border text-[11px] font-medium text-slate-200">⤢ Kembalikan ke dalam gambar</button>
+        <div class="pt-3 flex gap-2">
+          <button onclick="autoFitSelected()" title="Sesuaikan ukuran font dengan balon" class="flex-1 py-2 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/40 border border-indigo-500/40 text-xs font-medium text-indigo-200 transition">Auto-Fit</button>
+          <button onclick="duplicateSelected()" class="flex-1 py-2 rounded-lg bg-studio-card hover:bg-slate-800 border border-studio-border text-xs font-medium text-slate-200 transition">Duplikat</button>
+          <button onclick="deleteSelected()" class="flex-1 py-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-xs font-medium text-rose-400 transition">Hapus Balon</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- MOBILE BOTTOM NAV -->
+  <div id="mobBackdrop" class="hidden fixed inset-0 z-40 bg-black/50" onclick="closeSheets()"></div>
+  <nav id="mobNav" class="md:hidden fixed bottom-0 inset-x-0 z-50 bg-studio-panel border-t border-studio-border flex items-stretch" style="height: calc(56px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom);">
+    <button onclick="toggleLeftPanel()" class="flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] text-slate-300 active:bg-slate-800"><span class="text-lg leading-none">🤖</span>Terjemah</button>
+    <button onclick="toggleSheet()" class="flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] text-slate-300 active:bg-slate-800"><span class="text-lg leading-none">✏️</span>Edit Balon</button>
+    <button onmousedown="setCompare(true)" onmouseup="setCompare(false)" ontouchstart="setCompare(true)" ontouchend="setCompare(false)" ontouchcancel="setCompare(false)" class="flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] text-amber-300 active:bg-slate-800"><span class="text-lg leading-none">👁</span>Tahan: Asli</button>
+    <button onclick="undo()" class="flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] text-slate-300 active:bg-slate-800"><span class="text-lg leading-none">↶</span>Undo</button>
+    <button onclick="openSaveAsModal()" class="flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] text-emerald-300 active:bg-slate-800"><span class="text-lg leading-none">💾</span>Simpan</button>
+  </nav>
+
+  <!-- SAVE AS MODAL -->
+  <div id="saveAsModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-studio-panel border border-studio-border rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between border-b border-studio-border pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" /></svg>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-white">Save As — Simpan &amp; Ekspor Hasil</h3>
+            <p class="text-[11px] text-slate-400">Pilih nama file, format output, dan kualitas penyimpanan</p>
+          </div>
+        </div>
+        <button onclick="closeSaveAsModal()" class="text-slate-400 hover:text-white p-1">✕</button>
+      </div>
+
+      <!-- Custom Filename Input -->
+      <div>
+        <label class="block text-xs font-medium text-slate-300 mb-1.5">Nama File Output</label>
+        <div class="flex items-center bg-studio-card border border-studio-border rounded-lg overflow-hidden focus-within:border-emerald-500">
+          <input id="saveAsFilename" type="text" placeholder="contoh: chapter-01-indo" class="flex-1 bg-transparent px-3 py-2 text-xs text-white focus:outline-none" />
+          <span id="saveAsExtPreview" class="px-3 py-2 bg-slate-800/80 text-xs font-mono text-emerald-300 border-l border-studio-border">.png</span>
+        </div>
+      </div>
+
+      <!-- Format Selection Grid -->
+      <div>
+        <label class="block text-xs font-medium text-slate-300 mb-2">Pilih Format File</label>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="selectSaveFormat('png')" id="fmt-png" class="save-fmt-card text-left p-3 rounded-xl bg-emerald-950/40 border-2 border-emerald-500 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-white">🖼️ Gambar PNG</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono">.png</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1">Halaman aktif lossless resolusi penuh</p>
+          </button>
+
+          <button type="button" onclick="selectSaveFormat('jpg')" id="fmt-jpg" class="save-fmt-card text-left p-3 rounded-xl bg-studio-card border border-studio-border hover:border-slate-500 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-white">📸 Gambar JPG</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-mono">.jpg</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1">Ukuran ringan untuk web &amp; sosial media</p>
+          </button>
+
+          <button type="button" onclick="selectSaveFormat('webp')" id="fmt-webp" class="save-fmt-card text-left p-3 rounded-xl bg-studio-card border border-studio-border hover:border-slate-500 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-white">⚡ Gambar WEBP</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-mono">.webp</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1">Kompresi modern tajam &amp; hemat kuota</p>
+          </button>
+
+          <button type="button" onclick="selectSaveFormat('cbz')" id="fmt-cbz" class="save-fmt-card text-left p-3 rounded-xl bg-studio-card border border-studio-border hover:border-slate-500 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-white">📚 Arsip Komik CBZ</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-mono">.cbz</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1">Kemas semua halaman (<span id="saveAsPageCount">1</span> hal) siap baca</p>
+          </button>
+
+          <button type="button" onclick="selectSaveFormat('zip')" id="fmt-zip" class="save-fmt-card text-left p-3 rounded-xl bg-studio-card border border-studio-border hover:border-slate-500 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-white">🗂️ Paket ZIP Gambar</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-mono">.zip</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1">Semua halaman dalam folder arsip ZIP</p>
+          </button>
+
+          <button type="button" onclick="selectSaveFormat('txt')" id="fmt-txt" class="save-fmt-card text-left p-3 rounded-xl bg-studio-card border border-studio-border hover:border-slate-500 transition">
+            <div class="flex items-center justify-between"><span class="text-xs font-bold text-white">📝 Naskah Teks</span><span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-mono">.txt</span></div>
+            <p class="text-[11px] text-slate-400 mt-1">Asli + terjemahan semua halaman untuk proofreading</p>
+          </button>
+
+          <button type="button" onclick="selectSaveFormat('json')" id="fmt-json" class="save-fmt-card text-left p-3 rounded-xl bg-studio-card border border-studio-border hover:border-slate-500 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-white">💾 File Proyek Editor</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono">.json</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1">Simpan posisi balon &amp; teks untuk diedit lagi</p>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quality Slider (For JPG / WEBP / CBZ) -->
+      <div id="saveAsSliceWrap" class="hidden bg-studio-card border border-studio-border rounded-xl p-3 text-xs space-y-2">
+        <label class="flex items-center gap-2 text-slate-300 cursor-pointer"><input id="saveAsSlice" type="checkbox" class="rounded accent-emerald-500" /><span>Potong long strip menjadi beberapa bagian (CBZ/ZIP)</span></label>
+        <div class="flex items-center gap-2 text-slate-400"><span>Tinggi per bagian</span><input id="saveAsSliceH" type="number" value="2000" min="500" step="100" class="w-24 bg-studio-bg border border-studio-border rounded px-2 py-1 text-center text-white" /><span>px</span></div>
+      </div>
+
+      <div id="saveAsQualityWrap" class="hidden bg-studio-card border border-studio-border rounded-xl p-3">
+        <div class="flex items-center justify-between text-xs mb-1.5">
+          <span class="text-slate-300 font-medium">Kualitas Kompresi Gambar</span>
+          <span id="saveAsQualityVal" class="font-mono text-emerald-400 font-semibold">92%</span>
+        </div>
+        <input id="saveAsQuality" type="range" min="50" max="100" value="92" oninput="document.getElementById('saveAsQualityVal').textContent = this.value + '%'" class="w-full accent-emerald-500" />
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-studio-border">
+        <button onclick="closeSaveAsModal()" class="px-4 py-2 rounded-lg bg-studio-card hover:bg-slate-800 border border-studio-border text-xs font-medium text-slate-300 transition">Batal</button>
+        <button id="btnExecuteSaveAs" onclick="executeSaveAs()" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white shadow-lg shadow-emerald-600/20 flex items-center gap-2 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+          <span>Simpan File Sekarang</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MERGE IMAGES MODAL -->
+  <div id="mergeModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-studio-panel border border-studio-border rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Gabung Gambar</h3>
+        <button onclick="closeMergeModal()" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <p class="text-xs text-slate-400 leading-relaxed">Pilih gambar yang ingin disatukan menjadi satu gambar. Urutan mengikuti urutan halaman. Balon yang sudah ada ikut dipindahkan.</p>
+      <div class="flex items-center justify-between text-[11px]">
+        <span class="text-slate-400">Pilih gambar</span>
+        <span class="flex gap-3"><button onclick="setAllMergeChecks(true)" class="text-indigo-300 hover:text-indigo-200">Semua</button><button onclick="setAllMergeChecks(false)" class="text-slate-400 hover:text-slate-200">Kosongkan</button></span>
+      </div>
+      <div id="mergeList" class="space-y-1.5 max-h-56 overflow-y-auto pr-1"></div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Arah Penyusunan</label>
+          <select id="mergeDir" class="w-full bg-studio-card border border-studio-border rounded-lg px-2 py-1.5 text-xs text-slate-200">
+            <option value="v" selected>Atas → Bawah (vertikal)</option>
+            <option value="h">Kiri → Kanan (horizontal)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Jarak Antar Gambar (px)</label>
+          <input id="mergeGap" type="number" value="0" min="0" class="w-full bg-studio-card border border-studio-border rounded-lg px-2 py-1.5 text-xs text-slate-200 text-center" />
+        </div>
+      </div>
+      <p class="text-[11px] text-slate-500">Lebar (atau tinggi untuk horizontal) disamakan ke gambar terbesar. Maks. 32.000 px per sisi.</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeMergeModal()" class="px-4 py-2 rounded-lg bg-studio-card text-xs text-slate-300 hover:bg-slate-800">Batal</button>
+        <button id="btnExecuteMerge" onclick="executeMergeImages()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white">Gabungkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- API KEY MODAL -->
+  <div id="apiModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-studio-panel border border-studio-border rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Konfigurasi Gemini API Key</h3>
+        <button onclick="closeApiModal()" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <p class="text-xs text-slate-400 leading-relaxed">
+        Karena ini adalah file HTML statis mandiri, masukkan <b>Google Gemini API Key</b> Anda untuk mengaktifkan deteksi OCR Vision, analisis register formal/informal, dan terjemahan otomatis pada komik Anda. Key disimpan aman secara lokal di browser Anda (<code class="text-indigo-300">localStorage</code>).
+      </p>
+      <div>
+        <label class="block text-xs font-medium text-slate-300 mb-1">Model Gemini</label>
+        <select id="geminiModelInput" class="w-full bg-studio-card border border-studio-border rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+          <option value="gemini-3.5-flash-lite" selected>gemini-3.5-flash-lite (Direkomendasikan)</option>
+          <option value="gemini-2.5-flash">gemini-2.5-flash (Legacy)</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-300 mb-1">Gemini API Key</label>
+        <input id="apiKeyInput" type="password" placeholder="AIzaSy..." class="w-full bg-studio-card border border-studio-border rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeApiModal()" class="px-4 py-2 rounded-lg bg-studio-card text-xs text-slate-300 hover:bg-slate-800">Batal</button>
+        <button onclick="saveApiKey()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white">Simpan API Key</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 border border-slate-700 text-white px-4 py-2.5 rounded-xl shadow-2xl text-xs font-medium flex items-center gap-2 opacity-0 pointer-events-none transition-opacity duration-200 z-50">
+    <span id="toastIcon">✨</span>
+    <span id="toastMsg">Pesan notifikasi</span>
+  </div>
+
+  <script>
+    // ==========================================
+    // STATE MANAGEMENT (MULTI-PAGE / CBZ READY)
+    // ==========================================
+    const canvas = document.getElementById('comicCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let pages = [];
+    let currentPageIndex = 0;
+    let currentArchiveName = '';
+
+    let currentImg = null;
+    let balloons = [];
+    let selectedId = null;
+    let currentTool = 'select';
+    let zoom = 1;
+    let showOriginal = false;
+    let isBatchRunning = false;
+    let selectedSaveFormat = 'png';
+
+    let interaction = {
+      mode: null,
+      startX: 0,
+      startY: 0,
+      origX: 0,
+      origY: 0,
+      origW: 0,
+      origH: 0,
+      draftBox: null
+    };
+
+    const REGISTER_META = {
+      formal: {
+        label: 'Formal / Baku',
+        badgeClass: 'bg-sky-500/20 text-sky-300 border-sky-500/30',
+        short: 'Formal'
+      },
+      informal: {
+        label: 'Informal / Santai',
+        badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+        short: 'Santai'
+      },
+      slang: {
+        label: 'Gaul / Slang / Kasar',
+        badgeClass: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
+        short: 'Gaul/Kasar'
+      },
+      mixed: {
+        label: 'Campuran (Formal & Santai)',
+        badgeClass: 'bg-purple-500/20 text-purple-300 border-purple-500/30',
+        short: 'Campuran'
+      },
+      neutral: {
+        label: 'Netral / Narasi',
+        badgeClass: 'bg-slate-700/60 text-slate-300 border-slate-600',
+        short: 'Netral'
+      }
+    };
+
+    // ==========================================
+    // INITIALIZATION
+    // ==========================================
+    window.addEventListener('DOMContentLoaded', () => {
+      updateApiDot();
+      const coverCb = document.getElementById('autoCoverBubble');
+      if (coverCb) coverCb.checked = getAutoCoverBubble();
+      loadSampleComic('manga');
+    });
+
+    function getApiKey() {
+      return localStorage.getItem('gemini_scanlation_key') || '';
+    }
+
+    function getGeminiModel() {
+      return localStorage.getItem('gemini_scanlation_model') || 'gemini-3.5-flash-lite';
+    }
+
+    function setGeminiModel(model) {
+      localStorage.setItem('gemini_scanlation_model', model || 'gemini-3.5-flash-lite');
+    }
+
+    function getAutoCoverBubble() {
+      const saved = localStorage.getItem('gemini_auto_cover_bubble');
+      return saved === null ? true : saved === 'true';
+    }
+
+    function setAutoCoverBubble(val) {
+      localStorage.setItem('gemini_auto_cover_bubble', val ? 'true' : 'false');
+    }
+
+    function openApiModal() {
+      document.getElementById('apiKeyInput').value = getApiKey();
+      const modelSel = document.getElementById('geminiModelInput');
+      if (modelSel) modelSel.value = getGeminiModel();
+      document.getElementById('apiModal').classList.remove('hidden');
+    }
+
+    function closeApiModal() {
+      document.getElementById('apiModal').classList.add('hidden');
+    }
+
+    function saveApiKey() {
+      const val = document.getElementById('apiKeyInput').value.trim();
+      const modelSel = document.getElementById('geminiModelInput');
+      if (modelSel) {
+        setGeminiModel(modelSel.value);
+      }
+      if (val) {
+        localStorage.setItem('gemini_scanlation_key', val);
+        showToast(`Tersimpan (${getGeminiModel()})!`, '🔑');
+      } else {
+        localStorage.removeItem('gemini_scanlation_key');
+        showToast(`Model diatur ke ${getGeminiModel()}`, '⚙️');
+      }
+      updateApiDot();
+      closeApiModal();
+    }
+
+    function updateApiDot() {
+      const dot = document.getElementById('apiStatusDot');
+      if (getApiKey()) {
+        dot.classList.remove('bg-amber-400');
+        dot.classList.add('bg-emerald-400');
+      } else {
+        dot.classList.remove('bg-emerald-400');
+        dot.classList.add('bg-amber-400');
+      }
+    }
+
+    // ==========================================
+    // SAVE AS MODAL & MULTI-FORMAT EXPORT
+    // ==========================================
+    function getDefaultBaseFilename() {
+      if (currentArchiveName) {
+        return currentArchiveName.replace(/\.[^/.]+$/, '') + '-translated';
+      }
+      if (pages[currentPageIndex]?.name) {
+        return pages[currentPageIndex].name.replace(/\.[^/.]+$/, '') + '-translated';
+      }
+      return 'komik-terjemahan';
+    }
+
+    function openSaveAsModal() {
+      if (!currentImg) return;
+      document.getElementById('saveAsFilename').value = getDefaultBaseFilename();
+      document.getElementById('saveAsPageCount').textContent = pages.length;
+
+      // Default to CBZ if multi-page archive is loaded, else PNG
+      if (pages.length > 1) {
+        selectSaveFormat('cbz');
+      } else {
+        selectSaveFormat('png');
+      }
+
+      document.getElementById('saveAsModal').classList.remove('hidden');
+    }
+
+    function closeSaveAsModal() {
+      document.getElementById('saveAsModal').classList.add('hidden');
+    }
+
+    function selectSaveFormat(fmt) {
+      selectedSaveFormat = fmt;
+      document.getElementById('saveAsExtPreview').textContent = '.' + fmt;
+
+      document.querySelectorAll('.save-fmt-card').forEach(card => {
+        card.classList.remove('bg-emerald-950/40', 'border-2', 'border-emerald-500');
+        card.classList.add('bg-studio-card', 'border', 'border-studio-border');
+      });
+
+      const activeCard = document.getElementById('fmt-' + fmt);
+      if (activeCard) {
+        activeCard.classList.remove('bg-studio-card', 'border', 'border-studio-border');
+        activeCard.classList.add('bg-emerald-950/40', 'border-2', 'border-emerald-500');
+      }
+
+      const qualityWrap = document.getElementById('saveAsQualityWrap');
+      if (['jpg', 'webp', 'cbz', 'zip'].includes(fmt)) {
+        qualityWrap.classList.remove('hidden');
+      } else {
+        qualityWrap.classList.add('hidden');
+      }
+    }
+
+    function triggerDownload(blobOrUrl, filename) {
+      const link = document.createElement('a');
+      link.download = filename;
+      if (typeof blobOrUrl === 'string') {
+        link.href = blobOrUrl;
+        link.click();
+      } else {
+        const url = URL.createObjectURL(blobOrUrl);
+        link.href = url;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      }
+    }
+
+    async function executeSaveAs() {
+      if (!currentImg) return;
+      syncCurrentPageState();
+
+      let baseName = document.getElementById('saveAsFilename').value.trim();
+      if (!baseName) baseName = getDefaultBaseFilename();
+      // Remove extension if user typed it manually
+      baseName = baseName.replace(/\.(png|jpg|jpeg|webp|cbz|zip|json)$/i, '');
+
+      const quality = parseInt(document.getElementById('saveAsQuality').value, 10) / 100;
+      const btn = document.getElementById('btnExecuteSaveAs');
+      btn.disabled = true;
+
+      try {
+        if (selectedSaveFormat === 'png') {
+          const prevSel = selectedId;
+          selectedId = null;
+          renderCanvas(false);
+          const dataUrl = canvas.toDataURL('image/png');
+          selectedId = prevSel;
+          renderCanvas(false);
+          triggerDownload(dataUrl, `${baseName}.png`);
+          showToast(`Tersimpan sebagai ${baseName}.png`, '🖼️');
+        }
+        else if (selectedSaveFormat === 'jpg') {
+          const prevSel = selectedId;
+          selectedId = null;
+          renderCanvas(false);
+          const dataUrl = canvas.toDataURL('image/jpeg', quality);
+          selectedId = prevSel;
+          renderCanvas(false);
+          triggerDownload(dataUrl, `${baseName}.jpg`);
+          showToast(`Tersimpan sebagai ${baseName}.jpg`, '📸');
+        }
+        else if (selectedSaveFormat === 'webp') {
+          const prevSel = selectedId;
+          selectedId = null;
+          renderCanvas(false);
+          const dataUrl = canvas.toDataURL('image/webp', quality);
+          selectedId = prevSel;
+          renderCanvas(false);
+          triggerDownload(dataUrl, `${baseName}.webp`);
+          showToast(`Tersimpan sebagai ${baseName}.webp`, '⚡');
+        }
+        else if (selectedSaveFormat === 'cbz' || selectedSaveFormat === 'zip') {
+          if (typeof JSZip === 'undefined') {
+            showToast('Library JSZip belum siap.', '⚠️');
+            return;
+          }
+          showToast(`Mengemas ${pages.length} halaman ke .${selectedSaveFormat.toUpperCase()}...`, '📦');
+          const zip = new JSZip();
+          const offCanvas = document.createElement('canvas');
+          const offCtx = offCanvas.getContext('2d');
+          const padLen = Math.max(3, String(pages.length).length);
+
+          for (let i = 0; i < pages.length; i++) {
+            const p = pages[i];
+            offCanvas.width = p.img.width;
+            offCanvas.height = p.img.height;
+            renderPageToContext(offCtx, p.img, p.balloons, false, null, null);
+
+            const numStr = String(i + 1).padStart(padLen, '0');
+            const cleanOrig = p.name.replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '_');
+            const sliceOn = document.getElementById('saveAsSlice').checked;
+            const sliceH = Math.max(500, parseInt(document.getElementById('saveAsSliceH').value, 10) || 2000);
+            if (sliceOn && p.img.height > sliceH * 1.25) {
+              const parts = Math.ceil(p.img.height / sliceH);
+              const per = Math.ceil(p.img.height / parts);
+              const sc = document.createElement('canvas');
+              for (let s = 0; s < parts; s++) {
+                const sy = s * per, sh = Math.min(per, p.img.height - sy);
+                sc.width = p.img.width; sc.height = sh;
+                sc.getContext('2d').drawImage(offCanvas, 0, sy, p.img.width, sh, 0, 0, p.img.width, sh);
+                const sb = await new Promise(r => sc.toBlob(r, 'image/jpeg', quality));
+                zip.file(`${numStr}_${String(s + 1).padStart(2, '0')}_${cleanOrig}.jpg`, sb);
+              }
+            } else {
+              const blob = await new Promise(resolve => offCanvas.toBlob(resolve, 'image/jpeg', quality));
+              zip.file(`${numStr}_${cleanOrig}.jpg`, blob);
+            }
+          }
+
+          const outBlob = await zip.generateAsync({ type: 'blob' });
+          triggerDownload(outBlob, `${baseName}.${selectedSaveFormat}`);
+          showToast(`Berhasil menyimpan ${baseName}.${selectedSaveFormat}!`, '📚');
+        }
+        else if (selectedSaveFormat === 'txt') {
+          const out = pages.map((p, i) => `=== Halaman ${i + 1}: ${p.name} ===\n` + p.balloons.map((b, j) => `#${j + 1} [${b.register || 'neutral'}]\n  ASLI : ${b.originalText || '-'}\n  TERJ.: ${b.text}`).join('\n\n')).join('\n\n\n');
+          triggerDownload(new Blob([out], { type: 'text/plain;charset=utf-8' }), `${baseName}.txt`);
+          showToast(`Naskah disimpan: ${baseName}.txt`, '📝');
+        }
+        else if (selectedSaveFormat === 'json') {
+          showToast('Menyimpan file proyek (.json)...', '💾');
+          const serializedPages = pages.map(p => {
+            const tmpC = document.createElement('canvas');
+            tmpC.width = p.img.width;
+            tmpC.height = p.img.height;
+            tmpC.getContext('2d').drawImage(p.img, 0, 0);
+            return {
+              name: p.name,
+              imageDataUrl: tmpC.toDataURL('image/jpeg', 0.9),
+              balloons: p.balloons
+            };
+          });
+
+          const projectPayload = {
+            app: 'Studio Scanlation AI',
+            version: '3.2',
+            savedAt: new Date().toISOString(),
+            archiveName: currentArchiveName,
+            currentPageIndex,
+            pages: serializedPages
+          };
+
+          const jsonBlob = new Blob([JSON.stringify(projectPayload, null, 2)], { type: 'application/json' });
+          triggerDownload(jsonBlob, `${baseName}.json`);
+          showToast(`Proyek disimpan: ${baseName}.json`, '💾');
+        }
+
+        closeSaveAsModal();
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal menyimpan file: ' + err.message, '❌');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function handleProjectLoad(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      await loadProjectJsonFile(file);
+      e.target.value = '';
+    }
+
+    async function loadProjectJsonFile(file) {
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        if (!data || !Array.isArray(data.pages) || data.pages.length === 0) {
+          showToast('Format file proyek JSON tidak valid.', '⚠️');
+          return;
+        }
+
+        const loadedPages = [];
+        for (const item of data.pages) {
+          const img = await loadImageFromSrc(item.imageDataUrl);
+          loadedPages.push({
+            name: item.name || 'page.jpg',
+            img,
+            balloons: Array.isArray(item.balloons) ? item.balloons : []
+          });
+        }
+
+        pages = loadedPages;
+        currentArchiveName = data.archiveName || file.name;
+        const startIdx = Math.min(data.currentPageIndex || 0, pages.length - 1);
+        activatePage(startIdx, true);
+        updateMultiPageUI();
+        showToast(`Proyek dimuat (${pages.length} halaman)!`, '📂');
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal membaca file proyek JSON.', '❌');
+      }
+    }
+
+    // ==========================================
+    // FILE UPLOAD: SINGLE IMAGE, MULTI-IMAGE, OR .CBZ / .ZIP
+    // ==========================================
+    function handleDragOver(e) {
+      e.preventDefault();
+      document.getElementById('dropOverlay').classList.remove('hidden');
+    }
+
+    function handleDragLeave(e) {
+      e.preventDefault();
+      document.getElementById('dropOverlay').classList.add('hidden');
+    }
+
+    function handleDrop(e) {
+      e.preventDefault();
+      document.getElementById('dropOverlay').classList.add('hidden');
+      const files = Array.from(e.dataTransfer.files || []);
+      if (files.length > 0) processUploadedFiles(files);
+    }
+
+    function handleFileUpload(e) {
+      const files = Array.from(e.target.files || []);
+      if (files.length > 0) processUploadedFiles(files);
+      e.target.value = '';
+    }
+
+    function naturalSort(a, b) {
+      return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+    }
+
+    function isImageFilename(name) {
+      return /\.(jpe?g|png|webp|gif|bmp)$/i.test(name);
+    }
+
+    function loadImageFromSrc(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+      });
+    }
+
+    async function processUploadedFiles(files) {
+      if (files.length === 1 && files[0].name.toLowerCase().endsWith('.json')) {
+        await loadProjectJsonFile(files[0]);
+        return;
+      }
+
+      const cbzFile = files.find(f => /\.(cbz|zip)$/i.test(f.name));
+
+      if (cbzFile) {
+        await loadCbzArchive(cbzFile);
+        return;
+      }
+
+      const imgFiles = files.filter(f => f.type.startsWith('image/') || isImageFilename(f.name));
+      if (imgFiles.length === 0) {
+        showToast('Format file tidak didukung. Gunakan PNG, JPG, WEBP, atau .CBZ', '⚠️');
+        return;
+      }
+
+      imgFiles.sort((a, b) => naturalSort(a.name, b.name));
+      showToast(`Memuat ${imgFiles.length} halaman...`, '⏳');
+
+      const loadedPages = [];
+      for (const f of imgFiles) {
+        const dataUrl = await new Promise(res => {
+          const reader = new FileReader();
+          reader.onload = ev => res(ev.target.result);
+          reader.readAsDataURL(f);
+        });
+        const img = await loadImageFromSrc(dataUrl);
+        loadedPages.push({
+          name: f.name,
+          img,
+          balloons: []
+        });
+      }
+
+      pages = loadedPages;
+      currentArchiveName = imgFiles.length > 1 ? `${imgFiles.length}_halaman.cbz` : '';
+      activatePage(0, true);
+      updateMultiPageUI();
+      showToast(imgFiles.length > 1 ? `${imgFiles.length} halaman berhasil dimuat!` : 'Gambar komik berhasil dimuat!', '🖼️');
+    }
+
+    async function loadCbzArchive(file) {
+      if (typeof JSZip === 'undefined') {
+        showToast('Library JSZip gagal dimuat. Periksa koneksi internet.', '❌');
+        return;
+      }
+
+      showToast(`Mengekstrak arsip ${file.name}...`, '📦');
+      try {
+        const zip = await JSZip.loadAsync(file);
+        const entries = [];
+
+        zip.forEach((relativePath, zipEntry) => {
+          if (zipEntry.dir) return;
+          if (relativePath.startsWith('__MACOSX') || relativePath.split('/').pop().startsWith('.')) return;
+          if (isImageFilename(relativePath)) {
+            entries.push({ path: relativePath, entry: zipEntry });
+          }
+        });
+
+        if (entries.length === 0) {
+          showToast('Tidak ditemukan gambar di dalam file CBZ/ZIP ini.', '⚠️');
+          return;
+        }
+
+        entries.sort((a, b) => naturalSort(a.path, b.path));
+
+        const extractedPages = [];
+        for (const item of entries) {
+          const blob = await item.entry.async('blob');
+          const url = URL.createObjectURL(blob);
+          const img = await loadImageFromSrc(url);
+          const cleanName = item.path.split('/').pop();
+          extractedPages.push({
+            name: cleanName,
+            img,
+            balloons: []
+          });
+        }
+
+        pages = extractedPages;
+        currentArchiveName = file.name;
+        activatePage(0, true);
+        updateMultiPageUI();
+        showToast(`CBZ dimuat: ${pages.length} halaman siap diterjemahkan!`, '📚');
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal membuka arsip CBZ/ZIP. Pastikan file tidak rusak atau terenkripsi.', '❌');
+      }
+    }
+
+    function syncCurrentPageState() {
+      if (pages[currentPageIndex]) {
+        pages[currentPageIndex].balloons = balloons;
+      }
+    }
+
+    function activatePage(index, shouldFit = false) {
+      if (index < 0 || index >= pages.length) return;
+      syncCurrentPageState();
+
+      currentPageIndex = index;
+      const page = pages[currentPageIndex];
+      currentImg = page.img;
+      balloons = page.balloons;
+      selectedId = null;
+
+      canvas.width = currentImg.width;
+      canvas.height = currentImg.height;
+      applyZoom();
+      document.getElementById('imageInfoText').textContent = `${page.name} (${currentImg.width}×${currentImg.height}px)`;
+
+      if (shouldFit) fitToScreen();
+      renderCanvas(false);
+      updateBalloonList();
+      updateInspector();
+      updateMultiPageUI();
+      updatePageRegisterSummary();
+    }
+
+    function prevPage() {
+      if (currentPageIndex > 0) activatePage(currentPageIndex - 1, false);
+    }
+
+    function nextPage() {
+      if (currentPageIndex < pages.length - 1) activatePage(currentPageIndex + 1, false);
+    }
+
+    function updateMultiPageUI() {
+      const isMulti = pages.length > 1;
+      const nav = document.getElementById('pageNavControls');
+      const strip = document.getElementById('thumbnailStrip');
+      const batchBtn = document.getElementById('btnBatchTranslate');
+      const archiveBadge = document.getElementById('archiveBadge');
+
+      if (currentArchiveName) {
+        archiveBadge.classList.remove('hidden');
+        archiveBadge.classList.add('flex');
+        document.getElementById('archiveNameText').textContent = currentArchiveName;
+      } else {
+        archiveBadge.classList.add('hidden');
+        archiveBadge.classList.remove('flex');
+      }
+
+      if (isMulti) {
+        nav.classList.remove('hidden');
+        nav.classList.add('flex');
+        strip.classList.remove('hidden');
+        batchBtn.classList.remove('hidden');
+        document.getElementById('btnMergeStrip').classList.remove('hidden');
+
+        document.getElementById('currentPageNum').textContent = currentPageIndex + 1;
+        document.getElementById('totalPagesNum').textContent = pages.length;
+        document.getElementById('btnPrevPage').disabled = currentPageIndex === 0;
+        document.getElementById('btnNextPage').disabled = currentPageIndex === pages.length - 1;
+        document.getElementById('batchBtnLabel').textContent = `Terjemahkan Semua (${pages.length} Hal)`;
+
+        renderThumbnailStrip();
+      } else {
+        nav.classList.add('hidden');
+        nav.classList.remove('flex');
+        strip.classList.add('hidden');
+        batchBtn.classList.add('hidden');
+        document.getElementById('btnMergeStrip').classList.add('hidden');
+      }
+    }
+
+    function renderThumbnailStrip() {
+      const strip = document.getElementById('thumbnailStrip');
+      strip.innerHTML = '';
+
+      pages.forEach((p, idx) => {
+        const isActive = idx === currentPageIndex;
+        const translatedCount = p.balloons.length;
+
+        const btn = document.createElement('button');
+        btn.onclick = () => activatePage(idx, false);
+        btn.className = `relative h-full aspect-[2/3] rounded-md overflow-hidden border-2 shrink-0 transition group ${
+          isActive ? 'border-indigo-500 ring-2 ring-indigo-500/40 scale-105' : 'border-studio-border opacity-70 hover:opacity-100'
+        }`;
+
+        const thumbCanvas = document.createElement('canvas');
+        const scale = 64 / p.img.height;
+        thumbCanvas.width = Math.max(36, Math.round(p.img.width * scale));
+        thumbCanvas.height = 64;
+        thumbCanvas.getContext('2d').drawImage(p.img, 0, 0, thumbCanvas.width, thumbCanvas.height);
+        thumbCanvas.className = 'w-full h-full object-cover';
+
+        btn.appendChild(thumbCanvas);
+
+        const badge = document.createElement('span');
+        badge.className = `absolute bottom-0.5 left-0.5 px-1 rounded text-[9px] font-bold ${
+          isActive ? 'bg-indigo-600 text-white' : 'bg-black/75 text-slate-300'
+        }`;
+        badge.textContent = idx + 1;
+        btn.appendChild(badge);
+
+        if (translatedCount > 0) {
+          const doneDot = document.createElement('span');
+          doneDot.title = `${translatedCount} balon diterjemahkan`;
+          doneDot.className = 'absolute top-0.5 right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-slate-900';
+          btn.appendChild(doneDot);
+        }
+
+        strip.appendChild(btn);
+      });
+    }
+
+    // ==========================================
+    // BUILT-IN SAMPLE COMIC GENERATOR
+    // ==========================================
+    function loadSampleComic(type) {
+      const off = document.createElement('canvas');
+      off.width = 720;
+      off.height = 960;
+      const octx = off.getContext('2d');
+
+      octx.fillStyle = '#f8fafc';
+      octx.fillRect(0, 0, 720, 960);
+
+      function drawPanel(x, y, w, h, bg) {
+        octx.fillStyle = bg;
+        octx.fillRect(x, y, w, h);
+        octx.lineWidth = 4;
+        octx.strokeStyle = '#0f172a';
+        octx.strokeRect(x, y, w, h);
+      }
+
+      function drawSpeechBubble(cx, cy, rx, ry, tailX, tailY, lines, font) {
+        octx.save();
+        octx.fillStyle = '#ffffff';
+        octx.strokeStyle = '#0f172a';
+        octx.lineWidth = 3;
+
+        octx.beginPath();
+        octx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        octx.fill();
+        octx.stroke();
+
+        octx.beginPath();
+        octx.moveTo(cx - 12, cy + ry - 4);
+        octx.lineTo(tailX, tailY);
+        octx.lineTo(cx + 14, cy + ry - 5);
+        octx.closePath();
+        octx.fill();
+        octx.stroke();
+
+        octx.beginPath();
+        octx.ellipse(cx, cy, rx - 2, ry - 2, 0, 0, Math.PI * 2);
+        octx.fill();
+
+        octx.fillStyle = '#0f172a';
+        octx.font = font;
+        octx.textAlign = 'center';
+        octx.textBaseline = 'middle';
+        const lineH = 24;
+        const startY = cy - ((lines.length - 1) * lineH) / 2;
+        lines.forEach((ln, idx) => {
+          octx.fillText(ln, cx, startY + idx * lineH);
+        });
+        octx.restore();
+      }
+
+      let sampleFileName = 'sample_manga_jp.png';
+
+      if (type === 'manga') {
+        sampleFileName = 'manga_duel_akademi.png';
+        drawPanel(24, 24, 672, 430, '#e2e8f0');
+        octx.fillStyle = '#334155';
+        octx.beginPath();
+        octx.arc(210, 310, 95, Math.PI, 0);
+        octx.fill();
+        octx.beginPath();
+        octx.arc(210, 190, 55, 0, Math.PI * 2);
+        octx.fill();
+        octx.fillStyle = '#1e293b';
+        octx.font = 'bold 42px sans-serif';
+        octx.fillText('ゴゴゴゴ...', 45, 85);
+
+        drawSpeechBubble(470, 155, 165, 95, 340, 250, ['お前が噂の', '転校生か…！'], 'bold 22px sans-serif');
+
+        drawPanel(24, 478, 324, 458, '#cbd5e1');
+        octx.fillStyle = '#475569';
+        octx.beginPath();
+        octx.arc(185, 760, 75, 0, Math.PI * 2);
+        octx.fill();
+        drawSpeechBubble(185, 585, 130, 75, 185, 680, ['まさか、', 'そんなはずは！'], 'bold 20px sans-serif');
+
+        drawPanel(372, 478, 324, 458, '#1e293b');
+        octx.fillStyle = '#f8fafc';
+        octx.beginPath();
+        octx.arc(535, 770, 80, 0, Math.PI * 2);
+        octx.fill();
+        drawSpeechBubble(535, 595, 135, 80, 535, 690, ['申し訳ございません！', '全力で参ります！'], 'bold 17px sans-serif');
+      } else if (type === 'manhwa') {
+        sampleFileName = 'manhwa_hunter_guild.png';
+        drawPanel(24, 24, 672, 440, '#dbeafe');
+        octx.fillStyle = '#1d4ed8';
+        octx.fillRect(100, 180, 160, 284);
+        drawSpeechBubble(465, 160, 175, 95, 310, 250, ['팀장님, 이 던전은', '너무 위험합니다!'], 'bold 21px sans-serif');
+
+        drawPanel(24, 488, 672, 448, '#0f172a');
+        octx.fillStyle = '#6366f1';
+        octx.beginPath();
+        octx.arc(520, 760, 95, 0, Math.PI * 2);
+        octx.fill();
+        drawSpeechBubble(250, 630, 185, 95, 410, 720, ['걱정 마.', '내가 전부 끝낼 테니까!'], 'bold 22px sans-serif');
+      } else {
+        sampleFileName = 'scifi_cyber_patrol.png';
+        drawPanel(24, 24, 672, 440, '#fef3c7');
+        octx.fillStyle = '#b45309';
+        octx.beginPath();
+        octx.arc(190, 290, 85, 0, Math.PI * 2);
+        octx.fill();
+        drawSpeechBubble(465, 160, 175, 95, 310, 245, ['COMMANDER, HULL', 'BREACH IN SECTOR 4!'], 'bold 19px sans-serif');
+
+        drawPanel(24, 488, 672, 448, '#e0e7ff');
+        octx.fillStyle = '#4338ca';
+        octx.fillRect(460, 650, 150, 286);
+        drawSpeechBubble(245, 635, 180, 95, 420, 720, ['HOLD ON TIGHT,', 'WE ARE JUMPING NOW!'], 'bold 19px sans-serif');
+      }
+
+      const img = new Image();
+      img.onload = () => {
+        pages = [{
+          name: sampleFileName,
+          img,
+          balloons: []
+        }];
+        currentArchiveName = '';
+        activatePage(0, true);
+        updateMultiPageUI();
+      };
+      img.src = off.toDataURL('image/png');
+    }
+
+    // ==========================================
+    // CANVAS RENDERING ENGINE
+    // ==========================================
+    function renderPageToContext(targetCtx, imgObj, pageBalloons, isShowOriginal, activeSelectedId, activeDraftBox) {
+      targetCtx.clearRect(0, 0, imgObj.width, imgObj.height);
+      targetCtx.drawImage(imgObj, 0, 0);
+
+      if (isShowOriginal) return;
+
+      pageBalloons.forEach((b) => {
+        targetCtx.save();
+
+        let _cleaned = false;
+        if (b.autoClear && b.shape !== 'none') {
+          const _p = getCleanPatch(imgObj, b);
+          if (_p) { targetCtx.drawImage(_p.canvas, _p.x, _p.y); _cleaned = true; }
+        }
+        if (!_cleaned && b.shape !== 'none' && b.bgColor && b.bgColor !== 'transparent') {
+          targetCtx.fillStyle = b.bgColor;
+          targetCtx.beginPath();
+          if (b.shape === 'ellipse') {
+            targetCtx.ellipse(b.x + b.w / 2, b.y + b.h / 2, b.w / 2, b.h / 2, 0, 0, Math.PI * 2);
+          } else if (b.shape === 'roundrect') {
+            roundRectPath(targetCtx, b.x, b.y, b.w, b.h, Math.min(20, b.w * 0.2, b.h * 0.2));
+          } else {
+            targetCtx.rect(b.x, b.y, b.w, b.h);
+          }
+          targetCtx.fill();
+        }
+
+        if (b.text && b.text.trim() !== '') {
+          const padding = Math.max(8, b.w * 0.08);
+          const maxWidth = Math.max(20, b.w - padding * 2);
+          const fontSize = b.fontSize || 18;
+          const fontFamily = b.fontFamily || "'Comic Neue', cursive";
+          targetCtx.font = `700 ${fontSize}px ${fontFamily}`;
+          targetCtx.textAlign = 'center';
+          targetCtx.textBaseline = 'middle';
+
+          const lines = wrapText(targetCtx, b.text, maxWidth);
+          const lineHeight = fontSize * 1.22;
+          const totalTextHeight = lines.length * lineHeight;
+          const startY = b.y + b.h / 2 - totalTextHeight / 2 + lineHeight / 2;
+
+          lines.forEach((line, i) => {
+            const tx = b.x + b.w / 2;
+            const ty = startY + i * lineHeight;
+
+            if (b.strokeWidth && b.strokeWidth > 0) {
+              targetCtx.lineWidth = b.strokeWidth;
+              targetCtx.strokeStyle = b.textColor === '#ffffff' ? '#0f172a' : '#ffffff';
+              targetCtx.lineJoin = 'round';
+              targetCtx.strokeText(line, tx, ty);
+            }
+
+            targetCtx.fillStyle = b.textColor || '#0f172a';
+            targetCtx.fillText(line, tx, ty);
+          });
+        }
+
+        if (b.id === activeSelectedId) {
+          targetCtx.strokeStyle = '#6366f1';
+          targetCtx.lineWidth = 2;
+          targetCtx.setLineDash([5, 4]);
+          targetCtx.strokeRect(b.x - 2, b.y - 2, b.w + 4, b.h + 4);
+          targetCtx.setLineDash([]);
+
+          targetCtx.fillStyle = '#6366f1';
+          targetCtx.strokeStyle = '#ffffff';
+          targetCtx.lineWidth = 1.5;
+          const hs = Math.max(12, 18 / zoom);
+          targetCtx.fillRect(b.x + b.w - hs / 2, b.y + b.h - hs / 2, hs, hs);
+          targetCtx.strokeRect(b.x + b.w - hs / 2, b.y + b.h - hs / 2, hs, hs);
+        }
+
+        targetCtx.restore();
+      });
+
+      if (activeDraftBox) {
+        targetCtx.save();
+        targetCtx.strokeStyle = '#10b981';
+        targetCtx.fillStyle = 'rgba(16, 185, 129, 0.15)';
+        targetCtx.lineWidth = 2;
+        targetCtx.setLineDash([4, 4]);
+        targetCtx.fillRect(activeDraftBox.x, activeDraftBox.y, activeDraftBox.w, activeDraftBox.h);
+        targetCtx.strokeRect(activeDraftBox.x, activeDraftBox.y, activeDraftBox.w, activeDraftBox.h);
+        targetCtx.restore();
+      }
+    }
+
+    function renderCanvas(forExport = false) {
+      if (!currentImg) return;
+      renderPageToContext(
+        ctx,
+        currentImg,
+        balloons,
+        showOriginal && !forExport,
+        forExport ? null : selectedId,
+        forExport ? null : interaction.draftBox
+      );
+    }
+
+    function roundRectPath(ctx, x, y, w, h, r) {
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function wrapText(context, text, maxWidth) {
+      const paragraphs = text.split('\n');
+      const lines = [];
+      paragraphs.forEach(p => {
+        const words = p.split(' ');
+        let currentLine = '';
+        words.forEach(word => {
+          const testLine = currentLine ? currentLine + ' ' + word : word;
+          const width = context.measureText(testLine).width;
+          if (width > maxWidth && currentLine !== '') {
+            lines.push(currentLine);
+            currentLine = word;
+          } else {
+            currentLine = testLine;
+          }
+        });
+        lines.push(currentLine);
+      });
+      return lines;
+    }
+
+    // ==========================================
+    // SMART BACKGROUND COLOR SAMPLING
+    // ==========================================
+    function sampleEdgeColor(x, y, w, h, imgRef = currentImg) {
+      if (!imgRef) return '#ffffff';
+      const iw = Number.isFinite(imgRef.naturalWidth) && imgRef.naturalWidth > 0 ? imgRef.naturalWidth : imgRef.width;
+      const ih = Number.isFinite(imgRef.naturalHeight) && imgRef.naturalHeight > 0 ? imgRef.naturalHeight : imgRef.height;
+      if (!Number.isFinite(iw) || !Number.isFinite(ih) || iw <= 0 || ih <= 0) return '#ffffff';
+
+      const bx = Number.isFinite(x) ? x : 0;
+      const by = Number.isFinite(y) ? y : 0;
+      const bw = Number.isFinite(w) ? w : 40;
+      const bh = Number.isFinite(h) ? h : 30;
+
+      const samplePts = [
+        [bx + bw * 0.5, by + bh * 0.16],
+        [bx + bw * 0.5, by + bh * 0.84],
+        [bx + bw * 0.18, by + bh * 0.5],
+        [bx + bw * 0.82, by + bh * 0.5]
+      ];
+
+      try {
+        const tctx = getSampleCtx(imgRef, iw, ih);
+
+        let lightCount = 0;
+        let darkCount = 0;
+        const colors = [];
+
+        for (const [px, py] of samplePts) {
+          const sx = Math.floor(Math.max(0, Math.min(iw - 1, px)));
+          const sy = Math.floor(Math.max(0, Math.min(ih - 1, py)));
+          const p = tctx.getImageData(sx, sy, 1, 1).data;
+          if (p[0] > 210 && p[1] > 210 && p[2] > 210) lightCount++;
+          else if (p[0] < 50 && p[1] < 50 && p[2] < 50) darkCount++;
+          colors.push([p[0], p[1], p[2]]);
+        }
+
+        if (lightCount >= 2) return '#ffffff';
+        if (darkCount >= 2) return '#0f172a';
+        const c0 = colors[0] || [255, 255, 255];
+        return rgbToHex(c0[0], c0[1], c0[2]);
+      } catch (_) {
+        return '#ffffff';
+      }
+    }
+
+    function rgbToHex(r, g, b) {
+      return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+    }
+
+    // ==========================================
+    // CANVAS MOUSE / POINTER INTERACTIONS
+    // ==========================================
+    function getCanvasCoords(e) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      return {
+        x: Math.round((e.clientX - rect.left) * scaleX),
+        y: Math.round((e.clientY - rect.top) * scaleY)
+      };
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!currentImg) return;
+      const pos = getCanvasCoords(e);
+
+      if (currentTool === 'draw') {
+        interaction.mode = 'draw';
+        interaction.startX = pos.x;
+        interaction.startY = pos.y;
+        interaction.draftBox = { x: pos.x, y: pos.y, w: 0, h: 0 };
+        return;
+      }
+
+      if (selectedId) {
+        const sb = balloons.find(b => b.id === selectedId);
+        if (sb && Math.abs(pos.x - (sb.x + sb.w)) <= Math.max(14, 24 / zoom) && Math.abs(pos.y - (sb.y + sb.h)) <= Math.max(14, 24 / zoom)) {
+          interaction.mode = 'resize';
+          interaction.startX = pos.x;
+          interaction.startY = pos.y;
+          interaction.origW = sb.w;
+          interaction.origH = sb.h;
+          return;
+        }
+      }
+
+      for (let i = balloons.length - 1; i >= 0; i--) {
+        const b = balloons[i];
+        if (pos.x >= b.x && pos.x <= b.x + b.w && pos.y >= b.y && pos.y <= b.y + b.h) {
+          selectBalloon(b.id);
+          interaction.mode = 'move';
+          interaction.startX = pos.x;
+          interaction.startY = pos.y;
+          interaction.origX = b.x;
+          interaction.origY = b.y;
+          return;
+        }
+      }
+
+      selectBalloon(null);
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!interaction.mode) return;
+      const pos = getCanvasCoords(e);
+      const dx = pos.x - interaction.startX;
+      const dy = pos.y - interaction.startY;
+
+      if (interaction.mode === 'move' && selectedId) {
+        const b = balloons.find(item => item.id === selectedId);
+        if (b) {
+          b.x = Math.round(interaction.origX + dx);
+          b.y = Math.round(interaction.origY + dy);
+          softClampBalloon(b);
+          updateInspectorValues(b);
+          renderCanvas();
+        }
+      } else if (interaction.mode === 'resize' && selectedId) {
+        const b = balloons.find(item => item.id === selectedId);
+        if (b) {
+          b.w = Math.max(40, interaction.origW + dx);
+          b.h = Math.max(30, interaction.origH + dy);
+          updateInspectorValues(b);
+          renderCanvas();
+        }
+      } else if (interaction.mode === 'draw') {
+        interaction.draftBox = {
+          x: Math.min(interaction.startX, pos.x),
+          y: Math.min(interaction.startY, pos.y),
+          w: Math.abs(dx),
+          h: Math.abs(dy)
+        };
+        renderCanvas();
+      }
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (interaction.mode === 'draw' && interaction.draftBox) {
+        const box = interaction.draftBox;
+        if (box.w > 25 && box.h > 20) {
+          const bg = sampleEdgeColor(box.x, box.y, box.w, box.h);
+          const newB = {
+            id: 'b_' + Date.now(),
+            x: box.x,
+            y: box.y,
+            w: box.w,
+            h: box.h,
+            originalText: '(Manual)',
+            text: 'Teks baru...',
+            register: 'neutral',
+            registerNote: 'Balon dibuat secara manual.',
+            shape: 'ellipse',
+            bgColor: bg,
+            textColor: bg === '#0f172a' ? '#ffffff' : '#0f172a',
+            fontFamily: "'Comic Neue', cursive",
+            fontSize: Math.max(14, Math.min(26, Math.round(box.h * 0.22))),
+            strokeWidth: 0
+          };
+          balloons.push(newB);
+          selectBalloon(newB.id);
+          updateBalloonList();
+          if (pages.length > 1) renderThumbnailStrip();
+          setTool('select');
+        }
+        interaction.draftBox = null;
+        renderCanvas();
+      }
+      interaction.mode = null;
+    });
+
+    // ==========================================
+    // SELECTION & INSPECTOR LOGIC
+    // ==========================================
+    function setTool(tool) {
+      currentTool = tool;
+      const btnSel = document.getElementById('toolSelect');
+      const btnDrw = document.getElementById('toolDraw');
+      if (tool === 'select') {
+        btnSel.className = 'px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 bg-indigo-600 text-white shadow transition';
+        btnDrw.className = 'px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 text-slate-300 hover:bg-slate-800 transition';
+        canvas.style.cursor = 'default';
+      } else {
+        btnDrw.className = 'px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 bg-emerald-600 text-white shadow transition';
+        btnSel.className = 'px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 text-slate-300 hover:bg-slate-800 transition';
+        canvas.style.cursor = 'crosshair';
+      }
+    }
+
+    function setCompare(state) {
+      showOriginal = state;
+      renderCanvas();
+    }
+
+    function selectBalloon(id) {
+      selectedId = id;
+      updateInspector();
+      updateBalloonList();
+      renderCanvas();
+    }
+
+    function updateInspector() {
+      const noSel = document.getElementById('noSelectionState');
+      const ed = document.getElementById('editorControls');
+      const b = balloons.find(item => item.id === selectedId);
+
+      if (!b) {
+        noSel.classList.remove('hidden');
+        ed.classList.add('hidden');
+        return;
+      }
+
+      noSel.classList.add('hidden');
+      ed.classList.remove('hidden');
+
+      const regInfo = REGISTER_META[b.register] || REGISTER_META.neutral;
+      const tagEl = document.getElementById('propRegisterTag');
+      tagEl.textContent = regInfo.label;
+      tagEl.className = `text-[10px] font-semibold px-1.5 py-0.5 rounded border ${regInfo.badgeClass}`;
+      document.getElementById('propRegisterNote').textContent = b.registerNote || 'Konteks dialog standar.';
+
+      document.getElementById('propOriginalText').textContent = b.originalText || '-';
+      document.getElementById('propText').value = b.text;
+      document.getElementById('propShape').value = b.shape;
+      document.getElementById('propBgColor').value = b.bgColor;
+      document.getElementById('propTextColor').value = b.textColor;
+      document.getElementById('propFont').value = b.fontFamily;
+      document.getElementById('propFontSize').value = b.fontSize;
+      document.getElementById('propFontSizeVal').textContent = b.fontSize + 'px';
+      document.getElementById('propStrokeWidth').value = b.strokeWidth || 0;
+      document.getElementById('propStrokeVal').textContent = (b.strokeWidth || 0) + 'px';
+      updateInspectorValues(b);
+    }
+
+    function updateInspectorValues(b) {
+      document.getElementById('propX').value = Math.round(b.x);
+      document.getElementById('propY').value = Math.round(b.y);
+      document.getElementById('propW').value = Math.round(b.w);
+      document.getElementById('propH').value = Math.round(b.h);
+    }
+
+    function updateSelectedProp(key, val) {
+      const b = balloons.find(item => item.id === selectedId);
+      if (!b) return;
+      b[key] = val;
+      if (key === 'fontSize') document.getElementById('propFontSizeVal').textContent = val + 'px';
+      if (key === 'strokeWidth') document.getElementById('propStrokeVal').textContent = val + 'px';
+      if (key === 'text') updateBalloonList();
+      renderCanvas();
+    }
+
+    function setQuickBg(hex) {
+      document.getElementById('propBgColor').value = hex;
+      updateSelectedProp('bgColor', hex);
+    }
+
+    function setQuickText(hex) {
+      document.getElementById('propTextColor').value = hex;
+      updateSelectedProp('textColor', hex);
+    }
+
+    function autoSampleBg() {
+      const b = balloons.find(item => item.id === selectedId);
+      if (!b) return;
+      const sampled = sampleEdgeColor(b.x, b.y, b.w, b.h);
+      setQuickBg(sampled);
+      showToast('Warna latar otomatis disesuaikan', '🎨');
+    }
+
+    function duplicateSelected() {
+      const b = balloons.find(item => item.id === selectedId);
+      if (!b) return;
+      const copy = { ...b, id: 'b_' + Date.now(), x: b.x + 20, y: b.y + 20 };
+      balloons.push(copy);
+      selectBalloon(copy.id);
+      updateBalloonList();
+      if (pages.length > 1) renderThumbnailStrip();
+    }
+
+    function deleteSelected() {
+      balloons = balloons.filter(item => item.id !== selectedId);
+      if (pages[currentPageIndex]) pages[currentPageIndex].balloons = balloons;
+      selectBalloon(null);
+      updateBalloonList();
+      updatePageRegisterSummary();
+      if (pages.length > 1) renderThumbnailStrip();
+    }
+
+    function clearAllBalloons() {
+      balloons = [];
+      if (pages[currentPageIndex]) pages[currentPageIndex].balloons = balloons;
+      selectBalloon(null);
+      updateBalloonList();
+      updatePageRegisterSummary();
+      if (pages.length > 1) renderThumbnailStrip();
+    }
+
+    function updatePageRegisterSummary() {
+      const badge = document.getElementById('detectedRegisterBadge');
+      if (!balloons || balloons.length === 0) {
+        badge.textContent = 'Belum dipindai';
+        badge.className = 'text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-studio-border';
+        return;
+      }
+
+      const counts = {};
+      balloons.forEach(b => {
+        const r = b.register || 'neutral';
+        if (r !== 'neutral') counts[r] = (counts[r] || 0) + 1;
+      });
+
+      const keys = Object.keys(counts);
+      if (keys.length === 0) {
+        badge.textContent = 'Netral';
+        badge.className = `text-[10px] px-1.5 py-0.5 rounded border ${REGISTER_META.neutral.badgeClass}`;
+      } else if (keys.length > 1) {
+        badge.textContent = 'Campuran';
+        badge.className = `text-[10px] px-1.5 py-0.5 rounded border ${REGISTER_META.mixed.badgeClass}`;
+      } else {
+        const dominant = keys[0];
+        const info = REGISTER_META[dominant] || REGISTER_META.neutral;
+        badge.textContent = info.short;
+        badge.className = `text-[10px] px-1.5 py-0.5 rounded border ${info.badgeClass}`;
+      }
+    }
+
+    function updateBalloonList() {
+      const list = document.getElementById('balloonList');
+      document.getElementById('balloonCount').textContent = balloons.length;
+
+      if (balloons.length === 0) {
+        list.innerHTML = `
+          <div class="text-center py-8 px-3 border border-dashed border-studio-border rounded-lg">
+            <p class="text-xs text-slate-400">Belum ada balon terjemahan.</p>
+            <p class="text-[11px] text-slate-500 mt-1">Klik <b>Deteksi &amp; Terjemahkan</b> untuk memindai halaman ini.</p>
+          </div>`;
+        return;
+      }
+
+      list.innerHTML = '';
+      balloons.forEach((b, idx) => {
+        const isSel = b.id === selectedId;
+        const regInfo = REGISTER_META[b.register] || REGISTER_META.neutral;
+        const item = document.createElement('div');
+        item.onclick = () => selectBalloon(b.id);
+        item.className = `p-2.5 rounded-lg border cursor-pointer transition ${
+          isSel ? 'bg-indigo-600/20 border-indigo-500' : 'bg-studio-card border-studio-border hover:border-slate-600'
+        }`;
+        item.innerHTML = `
+          <div class="flex items-center justify-between gap-1 text-[10px] text-slate-400 mb-1">
+            <span class="font-semibold text-indigo-300">#${idx + 1}</span>
+            <span class="px-1.5 py-0.2 rounded border text-[9px] font-medium ${regInfo.badgeClass}">${regInfo.short}</span>
+          </div>
+          <div class="text-[10px] text-slate-500 truncate mb-0.5">${escapeHtml(b.originalText || '')}</div>
+          <div class="text-xs text-slate-200 font-medium line-clamp-2">${escapeHtml(b.text)}</div>
+        `;
+        list.appendChild(item);
+      });
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    // ==========================================
+    // ZOOM & VIEWPORT
+    // ==========================================
+    function changeZoom(delta) {
+      zoom = Math.max(0.1, Math.min(3, +(zoom + delta).toFixed(2)));
+      applyZoom();
+    }
+
+    function fitToScreen() {
+      if (!currentImg) return;
+      const vp = document.getElementById('canvasViewport');
+      const pad = window.innerWidth < 768 ? 16 : 64;
+      const scaleW = (vp.clientWidth - pad) / currentImg.width;
+      const scaleH = (vp.clientHeight - pad) / currentImg.height;
+      const tall = currentImg.height / currentImg.width > 2.2;
+      zoom = Math.max(0.1, Math.min(1.2, +(tall ? scaleW : Math.min(scaleW, scaleH)).toFixed(2)));
+      applyZoom();
+    }
+
+    function applyZoom() {
+      const wrapper = document.getElementById('canvasWrapper');
+      if (currentImg) { canvas.style.width = Math.round(currentImg.width * zoom) + 'px'; canvas.style.height = Math.round(currentImg.height * zoom) + 'px'; }
+      document.getElementById('zoomLabel').textContent = Math.round(zoom * 100) + '%';
+    }
+
+    // ==========================================
+    // AI AUTO-DETECT, REGISTER ANALYSIS & TRANSLATE
+    // ==========================================
+    function buildRegisterPromptInstruction(registerStyle, pronounRule, targetLang) {
+      const styleInstructions = {
+        auto: 'Analyze the politeness/register of each original dialogue (e.g., Japanese Keigo/Teineigo vs Tameguchi, Korean Jondaetmal vs Banmal, English formal vs casual slang) and mirror that exact social nuance naturally in the translation.',
+        formal: 'Translate ALL dialogue using a POLITE, FORMAL register (e.g., in Indonesian use baku/sopan with "Anda/Saya" or respectful titles; in English use formal polite phrasing).',
+        informal: 'Translate ALL dialogue using a NATURAL INFORMAL / FRIENDLY register (e.g., in Indonesian use conversational "Aku/Kamu" with natural particles like kok, sih, deh, ya).',
+        casual_slang: 'Translate ALL dialogue using CASUAL SLANG / STREET REGISTER (e.g., in Indonesian use Jakarta/youth slang "Lo/Gue", "banget", "anjir", "bro", "gak", fitting close friends or delinquents).',
+        dramatic: 'Translate ALL dialogue using a DRAMATIC, HEROIC, or LITERARY register suitable for epic fantasy/action clashes.'
+      };
+
+      const pronounInstructions = {
+        adaptive: 'Choose pronouns dynamically based on speaker-listener hierarchy and relationship.',
+        keep_honorific: 'Keep original cultural honorifics intact (e.g., -san, -kun, -chan, -sama, Senpai, Hyung, Oppa, Noona, Sunbae).',
+        localize_honorific: 'Localize honorifics into natural target-language equivalents (e.g., Kak, Bang, Tuan, Nona, Senior).',
+        strict_aku_kamu: 'Strictly use "Aku" and "Kamu" for first/second-person pronouns where applicable.',
+        strict_lo_gue: 'Strictly use "Lo" and "Gue" for first/second-person pronouns where applicable.'
+      };
+
+      return `Target Language: ${targetLang}.
+Register Directive: ${styleInstructions[registerStyle] || styleInstructions.auto}
+Pronoun & Honorific Rule: ${pronounInstructions[pronounRule] || pronounInstructions.adaptive}${getGlossaryPrompt()}`;
+    }
+
+    async function translateRegionGemini(imgObj, apiKey, sourceLang, targetLang, registerStyle, pronounRule, region) {
+      const y0 = Math.max(0, Math.round(region.y0));
+      const regH = Math.max(1, Math.min(imgObj.height - y0, Math.round(region.h)));
+      const tmpC = document.createElement('canvas');
+      tmpC.width = imgObj.width;
+      tmpC.height = regH;
+      tmpC.getContext('2d').drawImage(imgObj, 0, y0, imgObj.width, regH, 0, 0, imgObj.width, regH);
+      const base64Data = tmpC.toDataURL('image/jpeg', 0.92).split(',')[1];
+
+      const registerGuide = buildRegisterPromptInstruction(registerStyle, pronounRule, targetLang);
+
+      const prompt = `You are an expert comic/manga/manhwa translator, linguist, and typesetter.
+Detect EVERY speech bubble, narration box, thought bubble, and dialogue text in this comic image. Return ONE separate JSON object per bubble/box - never merge several bubbles into one and never stop after the first one. Scan the whole image from top to bottom, left to right; a typical page has many (often 5-20) bubbles.
+Source language hint: ${sourceLang}.
+${registerGuide}
+
+For each detected text region, return a JSON array of objects with:
+- "box_2d": [ymin, xmin, ymax, xmax] normalized from 0 to 1000. IMPORTANT: Expand the bounding box generously to cover the ENTIRE speech bubble (including all text lines, top/bottom edges, and inner bubble margins) so NO words or letters at the top, bottom, left, or right of a bubble are ever cut off.
+- "original_text": the exact transcribed text from the comic.
+- "translated_text": natural, expressive comic translation following the Register Directive and Pronoun Rule above.
+- "register": classify the ORIGINAL text's politeness level as one of: "formal", "informal", "slang", or "neutral".
+- "register_note": a brief 1-sentence explanation in ${targetLang} of the detected politeness/tone (e.g., "Menggunakan Keigo/Teineigo formal kepada atasan" or "Banmal santai antar teman akrab").
+- "is_sfx": boolean (true if floating sound effect without a speech bubble, false if inside a speech bubble or narration box).
+
+Return ONLY valid JSON array, no markdown fences.`;
+
+      const schema = { type: 'ARRAY', items: { type: 'OBJECT', properties: {
+        box_2d: { type: 'ARRAY', items: { type: 'INTEGER' } }, original_text: { type: 'STRING' }, translated_text: { type: 'STRING' },
+        register: { type: 'STRING' }, register_note: { type: 'STRING' }, is_sfx: { type: 'BOOLEAN' } },
+        required: ['box_2d', 'original_text', 'translated_text'] } };
+      const mkBody = (withSchema) => ({
+        contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'image/jpeg', data: base64Data } }] }],
+        generationConfig: Object.assign({ temperature: 0.25, responseMimeType: 'application/json', maxOutputTokens: 8192 }, withSchema ? { responseSchema: schema } : {})
+      });
+      let data;
+      try { data = await callGemini(mkBody(true)); }
+      catch (e) { if (/dibatalkan/i.test(e.message)) throw e; data = await callGemini(mkBody(false)); }
+      const parts = data.candidates?.[0]?.content?.parts || [];
+      const rawText = parts.filter(p => p.text && !p.thought).map(p => p.text).join('') || '[]';
+      const items = parseJsonLoose(rawText);
+
+      return items.map((item, idx) => {
+        const rawBox = Array.isArray(item.box_2d) ? item.box_2d : [100, 100, 250, 400];
+        const padNorm = 12;
+        const ymin = Math.max(0, (Number.isFinite(Number(rawBox[0])) ? Number(rawBox[0]) : 100) - padNorm);
+        const xmin = Math.max(0, (Number.isFinite(Number(rawBox[1])) ? Number(rawBox[1]) : 100) - padNorm);
+        const ymax = Math.min(1000, (Number.isFinite(Number(rawBox[2])) ? Number(rawBox[2]) : 250) + padNorm);
+        const xmax = Math.min(1000, (Number.isFinite(Number(rawBox[3])) ? Number(rawBox[3]) : 400) + padNorm);
+        const x = Math.max(0, Math.min(imgObj.width - 40, Math.round((xmin / 1000) * imgObj.width)));
+        const yr = Math.max(0, Math.min(regH - 30, Math.round((ymin / 1000) * regH)));
+        const y = yr + y0;
+        const w = Math.max(56, Math.min(imgObj.width - x, Math.round(((xmax - xmin) / 1000) * imgObj.width)));
+        const h = Math.max(44, Math.min(regH - yr, Math.round(((ymax - ymin) / 1000) * regH)));
+        const shouldCover = getAutoCoverBubble();
+        const sampledBg = sampleEdgeColor(x, y, w, h, imgObj);
+        const bg = item.is_sfx ? '#ffffff' : (shouldCover ? sampledBg : 'transparent');
+        const shapeVal = item.is_sfx ? 'none' : (shouldCover ? 'ellipse' : 'none');
+        const validRegisters = ['formal', 'informal', 'slang', 'neutral'];
+        const reg = validRegisters.includes(item.register) ? item.register : 'neutral';
+        const transStr = item.translated_text || '';
+        const estLines = Math.max(1, Math.ceil(transStr.length / Math.max(10, Math.floor(w / 11))));
+        const fittedFontSize = Math.max(12, Math.min(28, Math.floor((h * 0.72) / (estLines * 1.22))));
+
+        return {
+          id: 'ai_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 6),
+          x,
+          y,
+          w,
+          h,
+          originalText: item.original_text || '',
+          text: transStr,
+          register: reg,
+          registerNote: item.register_note || '',
+          shape: shapeVal,
+          bgColor: bg,
+          textColor: item.is_sfx ? '#ef4444' : (sampledBg === '#0f172a' ? '#ffffff' : '#0f172a'),
+          fontFamily: item.is_sfx ? "'Bangers', cursive" : "'Comic Neue', cursive",
+          fontSize: item.is_sfx ? Math.max(16, Math.min(32, Math.round(h * 0.24))) : fittedFontSize,
+          strokeWidth: item.is_sfx ? 3 : 0
+        };
+      });
+    }
+
+    async function runAutoTranslate() {
+      if (!currentImg || isBatchRunning) return;
+      const apiKey = getApiKey();
+      const targetLang = document.getElementById('targetLang').value;
+      const sourceLang = document.getElementById('sourceLang').value;
+      const registerStyle = document.getElementById('registerStyle').value;
+      const pronounRule = document.getElementById('pronounRule').value;
+
+      if (!apiKey) {
+        if (pages.length === 1 && /^(manga_duel|manhwa_hunter|scifi_cyber)/.test(pages[0].name)) {
+          runDemoTranslation(targetLang, registerStyle);
+          return;
+        }
+        showToast('Masukkan Gemini API Key untuk menerjemahkan gambar Anda!', '🔑');
+        openApiModal();
+        return;
+      }
+
+      setAiLoading(true, 'Gemini Vision menganalisis register & menerjemahkan...');
+
+      try {
+        const detectedBalloons = await translateImageWithGemini(
+          currentImg, apiKey, sourceLang, targetLang, registerStyle, pronounRule
+        );
+        balloons = detectedBalloons;
+        balloons.forEach(autoFitBalloon);
+        balloons.forEach(applyAutoClearFlag);
+        if (pages[currentPageIndex]) pages[currentPageIndex].balloons = balloons;
+
+        updateBalloonList();
+        updatePageRegisterSummary();
+        if (balloons.length > 0) selectBalloon(balloons[0].id);
+        renderCanvas();
+        if (pages.length > 1) renderThumbnailStrip();
+        showToast(`Berhasil mendeteksi & menerjemahkan ${balloons.length} balon!`, '✨');
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal memanggil Gemini API: ' + err.message, '❌');
+      } finally {
+        setAiLoading(false);
+      }
+    }
+
+    async function runBatchTranslate() {
+      if (pages.length <= 1 || isBatchRunning) return;
+      const apiKey = getApiKey();
+      if (!apiKey) {
+        showToast('Batch Translate membutuhkan Gemini API Key.', '🔑');
+        openApiModal();
+        return;
+      }
+
+      isBatchRunning = true;
+      cancelRequested = false;
+      const targetLang = document.getElementById('targetLang').value;
+      const sourceLang = document.getElementById('sourceLang').value;
+      const registerStyle = document.getElementById('registerStyle').value;
+      const pronounRule = document.getElementById('pronounRule').value;
+      const progressWrap = document.getElementById('batchProgressWrap');
+      const progressBar = document.getElementById('batchProgressBar');
+
+      progressWrap.classList.remove('hidden');
+      let totalBalloons = 0, skipped = 0; const failed = []; const skipDone = document.getElementById('skipDonePages').checked;
+
+      try {
+        for (let i = 0; i < pages.length; i++) {
+          if (cancelRequested) { showToast('Batch dibatalkan.', '⏹️'); break; }
+          if (skipDone && pages[i].balloons.length > 0) { skipped++; continue; }
+          const pct = Math.round(((i + 1) / pages.length) * 100);
+          setAiLoading(true, `Menerjemahkan halaman ${i + 1} dari ${pages.length}...`);
+          progressBar.style.width = `${pct}%`;
+
+          let pageBalloons;
+          try {
+            pageBalloons = await translateImageWithGemini(pages[i].img, apiKey, sourceLang, targetLang, registerStyle, pronounRule);
+          } catch (pageErr) {
+            if (cancelRequested) { showToast('Batch dibatalkan.', '⏹️'); break; }
+            console.error(pageErr); failed.push(i + 1); continue;
+          }
+          pageBalloons.forEach(autoFitBalloon);
+          pageBalloons.forEach(applyAutoClearFlag);
+          pages[i].balloons = pageBalloons;
+          totalBalloons += pageBalloons.length;
+
+          if (i === currentPageIndex) {
+            balloons = pageBalloons;
+            renderCanvas();
+            updateBalloonList();
+            updatePageRegisterSummary();
+          }
+          renderThumbnailStrip();
+        }
+        showToast(`Selesai: ${totalBalloons} balon.${skipped ? ' Dilewati ' + skipped + ' hal.' : ''}${failed.length ? ' Gagal hal: ' + failed.join(', ') + ' (ulangi batch).' : ''}`, failed.length ? '⚠️' : '🎉');
+      } catch (err) {
+        console.error(err);
+        showToast(`Batch berhenti di tengah jalan: ${err.message}`, '❌');
+      } finally {
+        isBatchRunning = false;
+        progressWrap.classList.add('hidden');
+        progressBar.style.width = '0%';
+        setAiLoading(false);
+      }
+    }
+
+    async function rephraseSelectedBalloon(targetRegister) {
+      const b = balloons.find(item => item.id === selectedId);
+      if (!b || !b.originalText || b.originalText === '(Manual)') return;
+
+      const apiKey = getApiKey();
+      const targetLang = document.getElementById('targetLang').value;
+
+      if (!apiKey) {
+        const localFallback = {
+          formal: b.text.replace(/\b(gue|gw)\b/gi, 'saya').replace(/\b(lo|lu|kamu)\b/gi, 'Anda').replace(/\bgak\b/gi, 'tidak'),
+          informal: b.text.replace(/\b(saya)\b/gi, 'aku').replace(/\b(Anda)\b/gi, 'kamu').replace(/\btidak\b/gi, 'nggak'),
+          casual_slang: b.text.replace(/\b(saya|aku)\b/gi, 'gue').replace(/\b(Anda|kamu)\b/gi, 'lo').replace(/\btidak\b/gi, 'gak')
+        };
+        b.text = localFallback[targetRegister] || b.text;
+        updateInspector();
+        updateBalloonList();
+        renderCanvas();
+        showToast('Nuansa bahasa disesuaikan (Mode Demo)!', '💬');
+        return;
+      }
+
+      setAiLoading(true, 'Menyesuaikan register bahasa balon...');
+      try {
+        const regDesc = {
+          formal: 'POLITE & FORMAL register (baku/sopan, e.g., Anda/Saya)',
+          informal: 'NATURAL INFORMAL / FRIENDLY register (santai akrab, e.g., Aku/Kamu)',
+          casual_slang: 'CASUAL SLANG / STREET register (bahasa gaul, e.g., Lo/Gue)'
+        }[targetRegister];
+
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(getGeminiModel())}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [{
+                text: `Translate this comic dialogue into ${targetLang} using a ${regDesc}. Keep it concise so it fits a comic speech bubble. Original text: "${b.originalText}". Return ONLY the translated string.`
+              }]
+            }]
+          })
+        });
+        const data = await resp.json();
+        const newText = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+        if (newText) {
+          b.text = newText;
+          updateInspector();
+          updateBalloonList();
+          renderCanvas();
+          showToast('Register balon diperbarui!', '✨');
+        }
+      } catch (e) {
+        showToast('Gagal mengubah register: ' + e.message, '❌');
+      } finally {
+        setAiLoading(false);
+      }
+    }
+
+    function runDemoTranslation(targetLang, registerStyle) {
+      setAiLoading(true, 'Menjalankan Demo AI & Analisis Register...');
+      setTimeout(() => {
+        const pName = pages[currentPageIndex]?.name || '';
+        const isId = targetLang === 'Indonesian';
+
+        if (pName.includes('manga')) {
+          const b1Text = !isId ? 'So you are the rumored transfer student...!' :
+            registerStyle === 'formal' ? 'Apakah Anda murid pindahan yang dirumorkan itu...!' :
+            registerStyle === 'casual_slang' ? 'Jadi lo murid pindahan yang lagi rame diomongin itu...!' :
+            'Jadi kamu murid pindahan yang dirumorkan itu...!';
+
+          const b2Text = !isId ? 'No way, that cannot be!' :
+            registerStyle === 'formal' ? 'Mustahil, hal itu tidak mungkin terjadi!' :
+            registerStyle === 'casual_slang' ? 'Gak mungkin, mana ada cerita kayak gitu!' :
+            'Nggak mungkin, mana mungkin begitu!';
+
+          const b3Text = !isId ? 'My deepest apologies! I will give it my all!' :
+            registerStyle === 'casual_slang' ? 'Sori berat! Gue bakal gas pol sekarang!' :
+            'Mohon maaf sebesar-besarnya! Saya akan maju dengan kekuatan penuh!';
+
+          balloons = [
+            {
+              id: 'demo_1', x: 325, y: 78, w: 290, h: 155,
+              originalText: 'お前が噂の転校生か…！',
+              text: b1Text,
+              register: 'informal',
+              registerNote: 'Menggunakan kata ganti "Omae" (informal/kasar) bernada menantang.',
+              shape: 'ellipse', bgColor: '#ffffff', textColor: '#0f172a',
+              fontFamily: "'Comic Neue', cursive", fontSize: 21, strokeWidth: 0
+            },
+            {
+              id: 'demo_2', x: 75, y: 525, w: 220, h: 120,
+              originalText: 'まさか、そんなはずは！',
+              text: b2Text,
+              register: 'informal',
+              registerNote: 'Ekspresi terkejut spontan dalam bentuk kasual/monolog.',
+              shape: 'ellipse', bgColor: '#ffffff', textColor: '#0f172a',
+              fontFamily: "'Comic Neue', cursive", fontSize: 19, strokeWidth: 0
+            },
+            {
+              id: 'demo_3', x: 415, y: 530, w: 240, h: 130,
+              originalText: '申し訳ございません！全力で参ります！',
+              text: b3Text,
+              register: 'formal',
+              registerNote: 'Menggunakan Sonkeigo/Kenjougo (Keigo tinggi) sangat sopan kepada atasan.',
+              shape: 'ellipse', bgColor: '#ffffff', textColor: '#0f172a',
+              fontFamily: "'Comic Neue', cursive", fontSize: 17, strokeWidth: 0
+            }
+          ];
+        } else if (pName.includes('manhwa')) {
+          const b1Text = !isId ? 'Team Leader, this dungeon is too dangerous!' :
+            registerStyle === 'casual_slang' ? 'Bos, dungeon ini bahaya banget gila!' :
+            'Ketua Tim, dungeon ini terlalu berbahaya!';
+
+          const b2Text = !isId ? "Don't worry. I'll finish everything myself!" :
+            registerStyle === 'formal' ? 'Jangan khawatir. Saya akan menyelesaikan semuanya!' :
+            registerStyle === 'casual_slang' ? 'Santai aja. Gue yang bakal beresin semuanya!' :
+            'Jangan khawatir. Aku yang akan menyelesaikan semuanya!';
+
+          balloons = [
+            {
+              id: 'demo_1', x: 315, y: 80, w: 300, h: 160,
+              originalText: '팀장님, 이 던전은 너무 위험합니다!',
+              text: b1Text,
+              register: 'formal',
+              registerNote: 'Menggunakan akhiran -습니다 (Hasipsio-che / Jondaetmal sangat formal).',
+              shape: 'ellipse', bgColor: '#ffffff', textColor: '#0f172a',
+              fontFamily: "'Comic Neue', cursive", fontSize: 21, strokeWidth: 0
+            },
+            {
+              id: 'demo_2', x: 90, y: 550, w: 320, h: 160,
+              originalText: '걱정 마. 내가 전부 끝낼 테니까!',
+              text: b2Text,
+              register: 'informal',
+              registerNote: 'Menggunakan Banmal ("내가" / "걱정 마") dari atasan kepada bawahan.',
+              shape: 'ellipse', bgColor: '#ffffff', textColor: '#0f172a',
+              fontFamily: "'Comic Neue', cursive", fontSize: 21, strokeWidth: 0
+            }
+          ];
+        } else {
+          balloons = [
+            {
+              id: 'demo_1', x: 315, y: 80, w: 300, h: 160,
+              originalText: 'COMMANDER, HULL BREACH IN SECTOR 4!',
+              text: isId ? 'KOMANDAN, LAMBUNG KAPAL BOCOR DI SEKTOR 4!' : 'COMMANDER, HULL BREACH IN SECTOR 4!',
+              register: 'formal',
+              registerNote: 'Laporan komando militer formal & mendesak.',
+              shape: 'ellipse', bgColor: '#ffffff', textColor: '#0f172a',
+              fontFamily: "'Comic Neue', cursive", fontSize: 19, strokeWidth: 0
+            },
+            {
+              id: 'demo_2', x: 90, y: 555, w: 310, h: 160,
+              originalText: 'HOLD ON TIGHT, WE ARE JUMPING NOW!',
+              text: isId ? (registerStyle === 'casual_slang' ? 'PEGANGAN YANG KUAT, KITA LOMPAT SEKARANG!' : 'BERTAHANLAH, KITA MELOMPAT SEKARANG!') : 'HOLD ON TIGHT, WE ARE JUMPING NOW!',
+              register: 'informal',
+              registerNote: 'Instruksi langsung penuh adrenalin antar anggota kru.',
+              shape: 'ellipse', bgColor: '#ffffff', textColor: '#0f172a',
+              fontFamily: "'Comic Neue', cursive", fontSize: 19, strokeWidth: 0
+            }
+          ];
+        }
+
+        if (pages[currentPageIndex]) pages[currentPageIndex].balloons = balloons;
+        setAiLoading(false);
+        updateBalloonList();
+        updatePageRegisterSummary();
+        selectBalloon(balloons[0].id);
+        renderCanvas();
+        showToast('Demo AI selesai! Klik balon untuk melihat analisis register.', '✨');
+      }, 650);
+    }
+
+    async function retranslateSingle() {
+      const b = balloons.find(item => item.id === selectedId);
+      if (!b || !b.originalText || b.originalText === '(Manual)') return;
+      const apiKey = getApiKey();
+      if (!apiKey) {
+        showToast('Masukkan Gemini API Key untuk fitur terjemah ulang satuan.', '🔑');
+        openApiModal();
+        return;
+      }
+      const targetLang = document.getElementById('targetLang').value;
+      const registerStyle = document.getElementById('registerStyle').value;
+      const pronounRule = document.getElementById('pronounRule').value;
+      const guide = buildRegisterPromptInstruction(registerStyle, pronounRule, targetLang);
+
+      setAiLoading(true, 'Menerjemahkan ulang balon...');
+      try {
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(getGeminiModel())}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [{ text: `Translate this comic dialogue naturally according to these instructions:\n${guide}\nOriginal text: "${b.originalText}". Return ONLY the translated text.` }]
+            }]
+          })
+        });
+        const data = await resp.json();
+        const newText = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+        if (newText) {
+          b.text = newText;
+          updateInspector();
+          updateBalloonList();
+          renderCanvas();
+          showToast('Teks diperbarui!', '✅');
+        }
+      } catch (e) {
+        showToast('Gagal menerjemahkan ulang: ' + e.message, '❌');
+      } finally {
+        setAiLoading(false);
+      }
+    }
+
+    function setAiLoading(loading, text = '') {
+      const box = document.getElementById('aiStatusBox');
+      const btn = document.getElementById('btnAutoTranslate');
+      const batchBtn = document.getElementById('btnBatchTranslate');
+      if (loading) {
+        box.classList.remove('hidden');
+        document.getElementById('aiStatusText').textContent = text;
+        btn.disabled = true;
+        btn.classList.add('opacity-60');
+        batchBtn.disabled = true;
+        batchBtn.classList.add('opacity-60');
+      } else {
+        box.classList.add('hidden');
+        btn.disabled = false;
+        btn.classList.remove('opacity-60');
+        batchBtn.disabled = false;
+        batchBtn.classList.remove('opacity-60');
+      }
+    }
+
+    // ==========================================
+    // v3.3 ADDITIONS: UNDO/REDO, GLOSSARY, AUTO-FIT, GEMINI HELPER
+    // ==========================================
+    let undoStack = [], redoStack = [], lastHistKey = '', lastHistT = 0;
+    let cancelRequested = false;
+
+    function pushHistory(key) {
+      const now = Date.now();
+      if (key && key === lastHistKey && now - lastHistT < 1000) { lastHistT = now; return; }
+      lastHistKey = key || ''; lastHistT = now;
+      const s = JSON.stringify(balloons);
+      const top = undoStack[undoStack.length - 1];
+      if (top && top.page === currentPageIndex && top.data === s) return;
+      undoStack.push({ page: currentPageIndex, data: s });
+      if (undoStack.length > 100) undoStack.shift();
+      redoStack = [];
+    }
+    function applySnapshot(data) {
+      balloons = JSON.parse(data);
+      pages[currentPageIndex].balloons = balloons;
+      if (!balloons.find(b => b.id === selectedId)) selectedId = null;
+      updateBalloonList(); updateInspector(); updatePageRegisterSummary(); renderCanvas();
+      if (pages.length > 1) renderThumbnailStrip();
+    }
+    function stepHistory(from, to, label) {
+      const e = from.pop();
+      if (!e || e.page >= pages.length) return;
+      if (e.page !== currentPageIndex) activatePage(e.page);
+      to.push({ page: e.page, data: JSON.stringify(balloons) });
+      applySnapshot(e.data);
+      showToast(label, label.startsWith('Undo') ? '↶' : '↷');
+    }
+    function undo() { if (!undoStack.length) return showToast('Tidak ada yang bisa di-undo', 'ℹ️'); stepHistory(undoStack, redoStack, 'Undo'); }
+    function redo() { if (!redoStack.length) return showToast('Tidak ada yang bisa di-redo', 'ℹ️'); stepHistory(redoStack, undoStack, 'Redo'); }
+
+    ['deleteSelected', 'duplicateSelected', 'clearAllBalloons', 'rephraseSelectedBalloon', 'retranslateSingle', 'autoSampleBg', 'autoFitSelected'].forEach(n => {
+      const f = window[n];
+      if (typeof f === 'function') window[n] = function (...a) { pushHistory(); return f.apply(this, a); };
+    });
+    (function () {
+      const orig = window.updateSelectedProp;
+      window.updateSelectedProp = function (key, val) {
+        if (typeof val === 'number' && isNaN(val)) return;
+        pushHistory('p:' + key);
+        return orig.call(this, key, val);
+      };
+    })();
+    canvas.addEventListener('pointerdown', () => pushHistory('drag' + Date.now()), true);
+    canvas.addEventListener('dblclick', () => {
+      if (selectedId) { const t = document.getElementById('propText'); t.focus(); t.select(); }
+    });
+    document.getElementById('canvasViewport').addEventListener('wheel', (e) => {
+      if (e.ctrlKey || e.metaKey) { e.preventDefault(); changeZoom(e.deltaY < 0 ? 0.1 : -0.1); }
+    }, { passive: false });
+
+    // Glossary & story context (persisted)
+    function saveGlossary() {
+      localStorage.setItem('scanlation_glossary', document.getElementById('glossaryInput').value);
+      localStorage.setItem('scanlation_context', document.getElementById('storyContext').value);
+    }
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('glossaryInput').value = localStorage.getItem('scanlation_glossary') || '';
+      document.getElementById('storyContext').value = localStorage.getItem('scanlation_context') || '';
+    });
+    function getGlossaryPrompt() {
+      const g = (localStorage.getItem('scanlation_glossary') || '').trim();
+      const c = (localStorage.getItem('scanlation_context') || '').trim();
+      let s = '';
+      if (c) s += `\nStory context: ${c}`;
+      if (g) s += `\nGlossary (ALWAYS use exactly these translations for these names/terms):\n${g}`;
+      return s;
+    }
+
+    // Gemini helper: retry on 429/500/503, key via header, cancelable
+    function cancelAi() { cancelRequested = true; showToast('Membatalkan...', '⏹️'); }
+    async function callGemini(body, tries = 3) {
+      for (let i = 0; i < tries; i++) {
+        if (cancelRequested) throw new Error('Dibatalkan');
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(getGeminiModel())}:generateContent`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': getApiKey() },
+          body: JSON.stringify(body)
+        });
+        if (resp.ok) return resp.json();
+        if ([429, 500, 503].includes(resp.status) && i < tries - 1) {
+          await new Promise(r => setTimeout(r, 1500 * Math.pow(2, i)));
+          continue;
+        }
+        const errData = await resp.json().catch(() => ({}));
+        const msg = errData.error?.message || `HTTP ${resp.status}`;
+        if (/no longer available|not found|not supported/i.test(msg) && getGeminiModel() !== 'gemini-3.5-flash-lite') {
+          setGeminiModel('gemini-3.5-flash-lite');
+          continue;
+        }
+        throw new Error(msg);
+      }
+    }
+
+    // Auto-fit font size to balloon
+    const _fitCtx = document.createElement('canvas').getContext('2d');
+    function autoFitBalloon(b) {
+      if (!b || !b.text || !b.text.trim()) return;
+      const k = b.shape === 'ellipse' ? 0.78 : 0.92;
+      const mw = Math.max(20, b.w - Math.max(8, b.w * 0.08) * 2);
+      const fam = b.fontFamily || "'Comic Neue', cursive";
+      for (let fs = 64; fs >= 10; fs--) {
+        _fitCtx.font = `700 ${fs}px ${fam}`;
+        const lines = wrapText(_fitCtx, b.text, mw);
+        const widest = Math.max(...lines.map(l => _fitCtx.measureText(l).width));
+        if (lines.length * fs * 1.22 <= b.h * k && widest <= mw * (b.shape === 'ellipse' ? 0.9 : 1)) { b.fontSize = fs; return; }
+      }
+      b.fontSize = 10;
+    }
+    function autoFitSelected() {
+      const b = balloons.find(i => i.id === selectedId);
+      if (!b) return;
+      autoFitBalloon(b); updateInspector(); renderCanvas();
+      showToast(`Ukuran font disesuaikan: ${b.fontSize}px`, '🔠');
+    }
+
+    // Find & replace across all pages
+    function findReplaceAll() {
+      const f = prompt('Cari teks terjemahan (semua halaman, huruf besar/kecil dibedakan):');
+      if (!f) return;
+      syncCurrentPageState();
+      const n = pages.reduce((s, p) => s + p.balloons.reduce((t, b) => t + (b.text ? b.text.split(f).length - 1 : 0), 0), 0);
+      if (!n) return showToast('Tidak ditemukan.', 'ℹ️');
+      const r = prompt(`Ditemukan ${n} kemunculan. Ganti "${f}" dengan:`, '');
+      if (r === null) return;
+      pages.forEach(p => p.balloons.forEach(b => { if (b.text) b.text = b.text.split(f).join(r); }));
+      balloons = pages[currentPageIndex].balloons;
+      updateBalloonList(); updateInspector(); renderCanvas();
+      showToast(`${n} teks diganti di semua halaman.`, '🔁');
+    }
+
+    // Cached pixel context for background sampling (much faster with many balloons)
+    const _sampleCache = new WeakMap();
+    function getSampleCtx(img, iw, ih) {
+      let c = _sampleCache.get(img);
+      if (!c) {
+        const cv = document.createElement('canvas');
+        cv.width = Math.floor(iw); cv.height = Math.floor(ih);
+        c = cv.getContext('2d', { willReadFrequently: true });
+        c.drawImage(img, 0, 0);
+        _sampleCache.set(img, c);
+      }
+      return c;
+    }
+
+    // ==========================================
+    // v3.4: LONG STRIP + ROBUST MULTI-BALLOON DETECTION
+    // ==========================================
+    function parseJsonLoose(raw) {
+      const t = String(raw).replace(/```json|```/g, '').trim();
+      let v;
+      try { v = JSON.parse(t); }
+      catch (e) {
+        const i = t.lastIndexOf('}');
+        if (i < 0) throw e;
+        let cut = t.slice(0, i + 1);
+        if (!cut.trim().startsWith('[')) cut = '[' + cut;
+        v = JSON.parse(cut + ']');
+      }
+      if (Array.isArray(v)) return v;
+      if (v && typeof v === 'object') {
+        const arr = Object.values(v).find(Array.isArray);
+        if (arr) return arr;
+        if (v.box_2d) return [v];
+      }
+      return [];
+    }
+
+    function boxOverlapRatio(a, b) {
+      const x1 = Math.max(a.x, b.x), y1 = Math.max(a.y, b.y);
+      const x2 = Math.min(a.x + a.w, b.x + b.w), y2 = Math.min(a.y + a.h, b.y + b.h);
+      if (x2 <= x1 || y2 <= y1) return 0;
+      return ((x2 - x1) * (y2 - y1)) / Math.min(a.w * a.h, b.w * b.h);
+    }
+
+    function mergeUnique(list, incoming) {
+      incoming.forEach(nb => {
+        const di = list.findIndex(m => boxOverlapRatio(m, nb) > 0.5);
+        if (di < 0) list.push(nb);
+        else if ((nb.originalText || '').length > (list[di].originalText || '').length) list[di] = nb;
+      });
+      return list;
+    }
+
+    async function translateChunks(img, args, chunks, label) {
+      let all = [];
+      for (let c = 0; c < chunks.length; c++) {
+        if (cancelRequested) throw new Error('Dibatalkan');
+        const st = document.getElementById('aiStatusText');
+        if (st && chunks.length > 1) st.textContent = `${label} bagian ${c + 1}/${chunks.length}...`;
+        const res = await translateRegionGemini(img, ...args, chunks[c]);
+        all = mergeUnique(all, res);
+      }
+      return all.sort((a, b) => a.y - b.y || a.x - b.x);
+    }
+
+    async function translateImageWithGemini(img, apiKey, sourceLang, targetLang, registerStyle, pronounRule) {
+      const args = [apiKey, sourceLang, targetLang, registerStyle, pronounRule];
+      const h = img.height;
+      const first = await translateRegionGemini(img, ...args, { y0: 0, h });
+      // Jika hanya 0-1 balon terbaca, pindai ulang per setengah halaman
+      if (first.length <= 1 && h >= 700) {
+        const half = Math.ceil(h / 2) + Math.round(h * 0.06);
+        const alt = await translateChunks(img, args, [{ y0: 0, h: half }, { y0: h - half, h: half }], 'Pindai ulang:');
+        if (alt.length > first.length) return alt;
+      }
+      return first;
+    }
+
+    (function () {
+      const _ssf = window.selectSaveFormat;
+      window.selectSaveFormat = function (f) {
+        _ssf(f);
+        document.getElementById('saveAsSliceWrap').classList.toggle('hidden', !['cbz', 'zip'].includes(f));
+      };
+    })();
+
+    // ==========================================
+    // v3.6: AUTO CLEAR ORIGINAL TEXT + MERGE IMAGES
+    // ==========================================
+    (function () {
+      const _ui = window.updateInspector;
+      window.updateInspector = function () {
+        _ui();
+        const b = balloons.find(i => i.id === selectedId);
+        const cb = document.getElementById('propAutoClear');
+        if (cb) cb.checked = !!(b && b.autoClear);
+      };
+    })();
+
+    // ---- Merge images ----
+    function openMergeModal() {
+      if (pages.length < 2) return showToast('Butuh minimal 2 gambar untuk digabung.', 'ℹ️');
+      const list = document.getElementById('mergeList');
+      list.innerHTML = '';
+      pages.forEach((p, i) => {
+        const row = document.createElement('label');
+        row.className = 'flex items-center gap-2 p-2 rounded-lg bg-studio-bg border border-studio-border text-xs text-slate-200 cursor-pointer';
+        row.innerHTML = `<input type="checkbox" class="merge-chk rounded accent-indigo-500" value="${i}" checked /><span class="font-semibold text-indigo-300 w-6">${i + 1}</span><span class="truncate flex-1">${escapeHtml(p.name)}</span><span class="text-[10px] text-slate-500">${p.img.width}×${p.img.height}</span>`;
+        list.appendChild(row);
+      });
+      document.getElementById('mergeModal').classList.remove('hidden');
+    }
+    function closeMergeModal() { document.getElementById('mergeModal').classList.add('hidden'); }
+    function setAllMergeChecks(v) { document.querySelectorAll('.merge-chk').forEach(c => c.checked = v); }
+
+    let mergeBackup = null, _merging = false;
+
+    async function mergePageIndices(idx, vertical, gap) {
+      if (_merging || idx.length < 2) return false;
+      idx = idx.slice().sort((a, b) => a - b);
+      syncCurrentPageState();
+      const sel = idx.map(i => pages[i]);
+      const base = vertical ? Math.max(...sel.map(p => p.img.width)) : Math.max(...sel.map(p => p.img.height));
+      const sc = sel.map(p => base / (vertical ? p.img.width : p.img.height));
+      const total = Math.round(sel.reduce((s, p, i) => s + (vertical ? p.img.height : p.img.width) * sc[i], 0) + gap * (sel.length - 1));
+      const W = vertical ? base : total, H = vertical ? total : base;
+      if (W > 32000 || H > 32000 || W * H > 120e6) { showToast(`Hasil terlalu besar (${W}×${H}px).`, '⚠️'); return false; }
+      _merging = true;
+      try {
+        const cv = document.createElement('canvas');
+        cv.width = W; cv.height = H;
+        const c = cv.getContext('2d');
+        c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H);
+        let pos = 0; const merged = [];
+        sel.forEach((p, i) => {
+          const s = sc[i], dw = p.img.width * s, dh = p.img.height * s;
+          if (vertical) c.drawImage(p.img, 0, pos, dw, dh); else c.drawImage(p.img, pos, 0, dw, dh);
+          p.balloons.forEach(b => merged.push({
+            ...b, x: vertical ? b.x * s : pos + b.x * s, y: vertical ? pos + b.y * s : b.y * s,
+            w: b.w * s, h: b.h * s, fontSize: Math.round((b.fontSize || 18) * s)
+          }));
+          pos += (vertical ? dh : dw) + gap;
+        });
+        const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+        const img = await loadImageFromSrc(URL.createObjectURL(blob));
+        mergeBackup = { pages: pages.slice(), cur: currentPageIndex };
+        const newPage = { name: sel[0].name.replace(/\.[^/.]+$/, '') + '_gabungan.png', img, balloons: merged };
+        pages = pages.filter((_, i) => !idx.includes(i));
+        pages.splice(idx[0], 0, newPage);
+        currentPageIndex = idx[0];
+        balloons = newPage.balloons;
+        undoStack = []; redoStack = [];
+        activatePage(idx[0], true);
+        updateMultiPageUI();
+        showToast(`${idx.length} gambar digabung (${W}×${H}px). Menu Gabung → Urungkan bila keliru.`, '🖼️');
+        return true;
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal menggabungkan gambar: ' + err.message, '❌');
+        return false;
+      } finally { _merging = false; }
+    }
+
+    async function executeMergeImages() {
+      const idx = [...document.querySelectorAll('.merge-chk:checked')].map(c => +c.value);
+      if (idx.length < 2) return showToast('Pilih minimal 2 gambar.', '⚠️');
+      const gap = Math.max(0, parseInt(document.getElementById('mergeGap').value, 10) || 0);
+      if (await mergePageIndices(idx, document.getElementById('mergeDir').value === 'v', gap)) closeMergeModal();
+    }
+
+    function closeMergeMenu() { document.getElementById('mergeMenu').classList.add('hidden'); }
+    function toggleMergeMenu(e) {
+      e.stopPropagation();
+      const menu = document.getElementById('mergeMenu');
+      if (!menu.classList.contains('hidden')) return closeMergeMenu();
+      const c = currentPageIndex, n = pages.length, hasP = c > 0, hasN = c < n - 1;
+      const set = (id, text, dis) => { const el = document.getElementById(id); el.textContent = text; el.disabled = dis; };
+      set('mmPrev', `⬆ Dengan halaman sebelumnya (${hasP ? `Hal ${c} + ${c + 1}` : 'tidak ada'})`, !hasP);
+      set('mmNext', `⬇ Dengan halaman berikutnya (${hasN ? `Hal ${c + 1} + ${c + 2}` : 'tidak ada'})`, !hasN);
+      set('mmBoth', `↕ Sebelumnya + ini + berikutnya`, !(hasP && hasN));
+      document.getElementById('mmUndo').disabled = !mergeBackup;
+      menu.classList.remove('hidden');
+    }
+    document.addEventListener('click', closeMergeMenu);
+    async function mergeAdjacent(mode) {
+      closeMergeMenu();
+      const c = currentPageIndex;
+      const idx = (mode === 'prev' ? [c - 1, c] : mode === 'next' ? [c, c + 1] : [c - 1, c, c + 1]).filter(i => i >= 0 && i < pages.length);
+      if (idx.length < 2) return showToast('Halaman tetangga tidak tersedia.', 'ℹ️');
+      await mergePageIndices(idx, document.getElementById('quickMergeDir').value === 'v', 0);
+    }
+    function undoMerge() {
+      closeMergeMenu();
+      if (!mergeBackup) return showToast('Tidak ada gabungan yang bisa diurungkan.', 'ℹ️');
+      pages = mergeBackup.pages;
+      currentPageIndex = Math.min(mergeBackup.cur, pages.length - 1);
+      balloons = pages[currentPageIndex].balloons;
+      mergeBackup = null; undoStack = []; redoStack = [];
+      activatePage(currentPageIndex, true);
+      updateMultiPageUI();
+      showToast('Gabungan diurungkan.', '↩');
+    }
+
+    // ---- Auto clear original text ----
+    const _cleanCache = new Map();
+    function applyAutoClearFlag(b) {
+      const cb = document.getElementById('autoClearOnTranslate');
+      if (!cb || !cb.checked || (b.fontFamily || '').includes('Bangers')) return;
+      b.autoClear = true;
+      if (b.shape === 'none') b.shape = 'ellipse';
+    }
+    function toggleAutoClearAll() {
+      const targets = balloons.filter(b => !(b.fontFamily || '').includes('Bangers'));
+      if (!targets.length) return showToast('Belum ada balon.', 'ℹ️');
+      pushHistory();
+      const on = targets.some(b => !b.autoClear);
+      targets.forEach(b => { b.autoClear = on; if (on && b.shape === 'none') b.shape = 'ellipse'; });
+      updateInspector(); renderCanvas();
+      showToast(on ? `Teks asli dibersihkan di ${targets.length} balon (tahan "Lihat Asli" untuk membandingkan).` : 'Auto clear dimatikan.', '🧹');
+    }
+    function getCleanPatch(img, b) {
+      const x0 = Math.max(0, Math.floor(b.x)), y0 = Math.max(0, Math.floor(b.y));
+      const w = Math.min(img.width, Math.ceil(b.x + b.w)) - x0, h = Math.min(img.height, Math.ceil(b.y + b.h)) - y0;
+      if (w < 8 || h < 8) return null;
+      const key = `${b.id}|${x0},${y0},${w},${h}|${b.shape}`;
+      const hit = _cleanCache.get(key);
+      if (hit) return hit;
+      if (interaction.mode === 'move' || interaction.mode === 'resize') return null;
+      let imgData;
+      try { imgData = getSampleCtx(img, img.naturalWidth || img.width, img.naturalHeight || img.height).getImageData(x0, y0, w, h); }
+      catch (e) { return null; }
+      const d = imgData.data, n = w * h, cx = b.w / 2 - (x0 - b.x), cy = b.h / 2 - (y0 - b.y), rx = b.w / 2 * .9, ry = b.h / 2 * .9;
+      const inside = new Uint8Array(n); let insideCount = 0;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const ok = b.shape === 'ellipse'
+          ? (((x + .5 - cx) / rx) ** 2 + ((y + .5 - cy) / ry) ** 2 <= 1)
+          : (x >= 4 && x < w - 4 && y >= 4 && y < h - 4);
+        if (ok) { inside[y * w + x] = 1; insideCount++; }
+      }
+      if (!insideCount) return null;
+      // dominant (background) colour
+      const cnt = new Int32Array(4096), sr = new Float64Array(4096), sg = new Float64Array(4096), sb = new Float64Array(4096);
+      for (let i = 0; i < n; i++) if (inside[i]) {
+        const r = d[i * 4], g = d[i * 4 + 1], bl = d[i * 4 + 2], k = (r >> 4) << 8 | (g >> 4) << 4 | (bl >> 4);
+        cnt[k]++; sr[k] += r; sg[k] += g; sb[k] += bl;
+      }
+      let best = 0; for (let k = 1; k < 4096; k++) if (cnt[k] > cnt[best]) best = k;
+      const bg = [sr[best] / cnt[best], sg[best] / cnt[best], sb[best] / cnt[best]];
+      // text-like pixels
+      const m = new Uint8Array(n);
+      for (let i = 0; i < n; i++) if (inside[i] && Math.max(Math.abs(d[i * 4] - bg[0]), Math.abs(d[i * 4 + 1] - bg[1]), Math.abs(d[i * 4 + 2] - bg[2])) > 60) m[i] = 1;
+      // keep only small enclosed components (strokes); skip outline/artwork touching the edge
+      const vis = new Uint8Array(n), clear = new Uint8Array(n), stack = new Int32Array(n);
+      for (let s = 0; s < n; s++) {
+        if (!m[s] || vis[s]) continue;
+        const comp = []; let sp = 0, touches = false;
+        stack[sp++] = s; vis[s] = 1;
+        while (sp) {
+          const i = stack[--sp]; comp.push(i);
+          const px = i % w, py = (i / w) | 0;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            if (!dx && !dy) continue;
+            const nx = px + dx, ny = py + dy;
+            if (nx < 0 || ny < 0 || nx >= w || ny >= h) { touches = true; continue; }
+            const j = ny * w + nx;
+            if (!inside[j]) { touches = true; continue; }
+            if (m[j] && !vis[j]) { vis[j] = 1; stack[sp++] = j; }
+          }
+        }
+        if (!touches && comp.length < insideCount * 0.25) for (const i of comp) clear[i] = 1;
+      }
+      // dilate by 2px (separable)
+      const tmp = new Uint8Array(n), dil = new Uint8Array(n), R = 2;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        let v = 0; for (let k = -R; k <= R && !v; k++) { const xx = x + k; if (xx >= 0 && xx < w && clear[y * w + xx]) v = 1; }
+        tmp[y * w + x] = v;
+      }
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        let v = 0; for (let k = -R; k <= R && !v; k++) { const yy = y + k; if (yy >= 0 && yy < h && tmp[yy * w + x]) v = 1; }
+        dil[y * w + x] = v;
+      }
+      const br = Math.round(bg[0]), bgc = Math.round(bg[1]), bb = Math.round(bg[2]);
+      for (let i = 0; i < n; i++) if (dil[i] && inside[i]) { d[i * 4] = br; d[i * 4 + 1] = bgc; d[i * 4 + 2] = bb; d[i * 4 + 3] = 255; }
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      cv.getContext('2d').putImageData(imgData, 0, 0);
+      const patch = { canvas: cv, x: x0, y: y0 };
+      if (_cleanCache.size > 400) _cleanCache.clear();
+      _cleanCache.set(key, patch);
+      return patch;
+    }
+
+    // ==========================================
+    // v3.8 MOBILE: DRAWERS, TOUCH PAN / PINCH-ZOOM
+    // ==========================================
+    const isMobileView = () => window.matchMedia('(max-width: 767px)').matches;
+    const _leftP = document.getElementById('leftPanel'), _rightP = document.getElementById('rightPanel'), _backdrop = document.getElementById('mobBackdrop');
+    const _vp = document.getElementById('canvasViewport');
+    let _ptrDown = false;
+
+    function closeSheets() { _leftP.classList.remove('mob-open'); _rightP.classList.remove('mob-open'); _backdrop.classList.add('hidden'); _vp.classList.remove('sheet-open'); }
+    function revealSelected() {
+      const b = balloons.find(i => i.id === selectedId);
+      if (!b || !isMobileView()) return;
+      const c = canvas.getBoundingClientRect(), k = c.width / canvas.width;
+      const bottom = c.top + (b.y + b.h) * k, top = c.top + b.y * k;
+      const limit = window.innerHeight - _rightP.getBoundingClientRect().height - 56 - 12;
+      const vpTop = _vp.getBoundingClientRect().top + 8;
+      if (bottom > limit) _vp.scrollTop += bottom - limit;
+      const t2 = canvas.getBoundingClientRect().top + b.y * k;
+      if (t2 < vpTop) _vp.scrollTop -= vpTop - t2;
+    }
+    function openSheet() {
+      _leftP.classList.remove('mob-open'); _backdrop.classList.add('hidden');
+      _rightP.classList.add('mob-open'); _vp.classList.add('sheet-open');
+      setTimeout(revealSelected, 260);
+    }
+    function toggleLeftPanel() {
+      const open = !_leftP.classList.contains('mob-open');
+      closeSheets();
+      if (open) { _leftP.classList.add('mob-open'); _backdrop.classList.remove('hidden'); }
+    }
+    function toggleSheet() {
+      if (_rightP.classList.contains('mob-open')) return closeSheets();
+      if (!selectedId) return showToast('Ketuk sebuah balon di gambar dulu untuk mengeditnya.', '👆');
+      openSheet();
+    }
+    (function () {
+      const _sb = window.selectBalloon;
+      window.selectBalloon = function (id) {
+        _sb(id);
+        if (!isMobileView()) return;
+        if (!id) _rightP.classList.remove('mob-open');
+        else if (!_ptrDown) openSheet();
+      };
+    })();
+
+    const _touches = new Map();
+    let _pan = null, _pinch = null, _tap = null;
+    function _hitHandle(pos) {
+      const sb = balloons.find(b => b.id === selectedId);
+      if (!sb) return false;
+      const tol = Math.max(14, 24 / zoom);
+      return Math.abs(pos.x - (sb.x + sb.w)) <= tol && Math.abs(pos.y - (sb.y + sb.h)) <= tol;
+    }
+    function _hitBalloon(pos) { return balloons.some(b => pos.x >= b.x && pos.x <= b.x + b.w && pos.y >= b.y && pos.y <= b.y + b.h); }
+
+    _vp.addEventListener('pointerdown', (e) => {
+      _ptrDown = true;
+      if (e.pointerType !== 'touch') return;
+      _touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (_touches.size === 2) {
+        interaction.mode = null; interaction.draftBox = null; _pan = null; _tap = { moved: true };
+        const [a, b] = [..._touches.values()];
+        _pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: zoom };
+        renderCanvas();
+        e.stopPropagation(); e.preventDefault();
+        return;
+      }
+      if (e.target !== canvas) return;
+      _tap = { x: e.clientX, y: e.clientY, moved: false };
+      if (currentTool === 'select') {
+        const pos = getCanvasCoords(e);
+        if (!_hitHandle(pos) && !_hitBalloon(pos)) {
+          _pan = { x: e.clientX, y: e.clientY, l: _vp.scrollLeft, t: _vp.scrollTop, moved: false };
+          e.stopPropagation(); // pan: jangan teruskan ke handler balon
+        }
+      }
+    }, true);
+
+    window.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'touch' || !_touches.has(e.pointerId)) return;
+      _touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (_pinch && _touches.size >= 2) {
+        const [a, b] = [..._touches.values()];
+        const zOld = zoom, zNew = Math.max(0.1, Math.min(3, +(_pinch.z * Math.hypot(a.x - b.x, a.y - b.y) / _pinch.d).toFixed(3)));
+        if (Math.abs(zNew - zOld) > 0.004) {
+          const r = _vp.getBoundingClientRect(), mx = (a.x + b.x) / 2 - r.left, my = (a.y + b.y) / 2 - r.top;
+          zoom = zNew; applyZoom();
+          _vp.scrollLeft = (_vp.scrollLeft + mx) * zNew / zOld - mx;
+          _vp.scrollTop = (_vp.scrollTop + my) * zNew / zOld - my;
+        }
+        return;
+      }
+      if (_pan) {
+        const dx = e.clientX - _pan.x, dy = e.clientY - _pan.y;
+        if (Math.hypot(dx, dy) > 6) _pan.moved = true;
+        _vp.scrollLeft = _pan.l - dx; _vp.scrollTop = _pan.t - dy;
+      } else if (_tap && Math.hypot(e.clientX - _tap.x, e.clientY - _tap.y) > 8) _tap.moved = true;
+    });
+
+    function _endPointer(e) {
+      if (e.pointerType !== 'touch') { _ptrDown = false; return; }
+      _touches.delete(e.pointerId);
+      if (_touches.size < 2) _pinch = null;
+      if (e.type === 'pointercancel') { interaction.mode = null; interaction.draftBox = null; renderCanvas(); }
+      if (_touches.size === 0) {
+        const wasPan = _pan, tap = _tap;
+        _pan = null; _tap = null; _ptrDown = false;
+        if (e.type === 'pointerup' && isMobileView() && tap && !tap.moved) {
+          if (wasPan) selectBalloon(null);
+          else if (selectedId) openSheet();
+        }
+      }
+    }
+    window.addEventListener('pointerup', _endPointer);
+    window.addEventListener('pointercancel', _endPointer);
+    window.addEventListener('resize', () => { if (!isMobileView()) closeSheets(); });
+
+    // ==========================================
+    // v4.0: SOFT LIMIT + RETURN-INSIDE FOR BALLOONS
+    // ==========================================
+    // Balon boleh keluar gambar (X/Y negatif atau melebihi ukuran gambar),
+    // tapi saat di-drag / digeser dengan panah minimal 30px tetap terlihat agar tidak hilang.
+    function softClampBalloon(b) {
+      const m = 30;
+      b.x = Math.max(-(b.w - m), Math.min(canvas.width - m, b.x));
+      b.y = Math.max(-(b.h - m), Math.min(canvas.height - m, b.y));
+    }
+    function fitSelectedInside() {
+      const b = balloons.find(i => i.id === selectedId);
+      if (!b) return showToast('Pilih sebuah balon dulu.', 'ℹ️');
+      pushHistory();
+      b.x = Math.round(Math.max(0, Math.min(canvas.width - b.w, b.x)));
+      b.y = Math.round(Math.max(0, Math.min(canvas.height - b.h, b.y)));
+      updateInspectorValues(b);
+      renderCanvas();
+      showToast(b.w > canvas.width || b.h > canvas.height ? 'Balon lebih besar dari gambar, diratakan ke tepi atas/kiri.' : 'Balon dikembalikan ke dalam gambar.', '⤢');
+    }
+
+    // ==========================================
+    // TOAST & KEYBOARD SHORTCUTS
+    // ==========================================
+    let toastTimer = null;
+    function showToast(msg, icon = '✨') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      document.getElementById('toastIcon').textContent = icon;
+      toast.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('opacity-0'), 3200);
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        openSaveAsModal();
+        return;
+      }
+
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+
+      const k = e.key.toLowerCase();
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+      if (mod && k === 'y') { e.preventDefault(); redo(); return; }
+      if (mod && k === 'd') { e.preventDefault(); duplicateSelected(); return; }
+      if (e.key === 'Escape') { selectBalloon(null); setTool('select'); return; }
+      if (e.key === 'Tab' && balloons.length) {
+        e.preventDefault();
+        const i = balloons.findIndex(b => b.id === selectedId);
+        const n = balloons.length;
+        selectBalloon(balloons[(i + (e.shiftKey ? n - 1 : 1)) % n].id);
+        return;
+      }
+      if (selectedId && e.key.startsWith('Arrow') && !e.altKey) {
+        e.preventDefault();
+        const nb = balloons.find(b => b.id === selectedId);
+        if (nb) {
+          pushHistory('nudge');
+          const s = e.shiftKey ? 10 : 1;
+          if (e.key === 'ArrowLeft') nb.x -= s; else if (e.key === 'ArrowRight') nb.x += s;
+          else if (e.key === 'ArrowUp') nb.y -= s; else nb.y += s;
+          softClampBalloon(nb);
+          updateInspectorValues(nb); renderCanvas();
+        }
+        return;
+      }
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (selectedId) deleteSelected();
+      } else if (e.key.toLowerCase() === 'v') {
+        setTool('select');
+      } else if (e.key.toLowerCase() === 'b') {
+        setTool('draw');
+      } else if (e.altKey && e.key === 'ArrowLeft') {
+        e.preventDefault();
+        prevPage();
+      } else if (e.altKey && e.key === 'ArrowRight') {
+        e.preventDefault();
+        nextPage();
+      }
+    });
+  </script>
+</body>
+</html>
