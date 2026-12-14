@@ -1,4 +1,4 @@
-window.WH_VER='44';
+window.WH_VER='48';
 function whFix(msg){var ok=false;try{ok=sessionStorage.getItem('wh_fix')}catch(e){}
  if(!ok){try{sessionStorage.setItem('wh_fix','1')}catch(e){}
   Promise.all([navigator.serviceWorker?navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}):0,window.caches?caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}):0]).then(function(){location.reload()},function(){location.reload()});return}
@@ -14,7 +14,7 @@ const mkSb=()=>{
   select:()=>({gt:async(c,v)=>{let out=[],o=0;for(;;){const r=await fetch(U+'/rest/v1/'+t+'?select=*&order='+c+'.asc&'+c+'=gt.'+encodeURIComponent(v)+'&limit=1000&offset='+o,{headers:H});
     if(!r.ok)return{error:{message:await r.text()}};const d=await r.json();out=out.concat(d);if(d.length<1000)return{data:out};o+=1000}}})
  }),
- hist:async(q,off,n)=>{try{const r=await fetch(U+'/rest/v1/history?select=at,teks&order=at.desc,id.desc&limit='+n+'&offset='+off+(q?'&teks=ilike.*'+encodeURIComponent(q)+'*':''),{headers:H});
+ hist:async(q,off,n)=>{try{const r=await fetch(U+'/rest/v1/history?select=at,teks&at=gte.'+encodeURIComponent(new Date(Date.now()-HS_DAYS*864e5).toISOString())+'&order=at.desc,id.desc&limit='+n+'&offset='+off+(q?'&teks=ilike.*'+encodeURIComponent(q)+'*':''),{headers:H});
   if(r.status===404)return{missing:true};if(!r.ok)return{error:await r.text()};return{data:await r.json()}}catch(e){return{error:String(e)}}}
  }};
 const $=s=>document.querySelector(s),CF=CFG;
@@ -74,8 +74,32 @@ function render(){
  const rk=SORTM==='lot'?(id,m)=>m.lotcode||'':id=>String(id).split('-')[0];   // mode IDRak: 'A1-3' -> rak 'A1'; mode Lotcode: garis tebal saat lotcode berganti
  $('#tb').innerHTML=r.map((m,i)=>{const it=I[m.lotcode];
   return `<tr data-id="${m.id}" class="${FLASH.has(m.id)?'hl ':''}${i===r.length-1||rk(r[i+1].idrak,r[i+1])!==rk(m.idrak,m)?'ge':''}"><td>${esc(m.idrak)}</td>`+cols.map(c=>c==='lotcode'?`<td class="lc">${m.lotcode?`<span class="lt" title="${esc(m.lotcode)}">${esc(m.lotcode)}</span>`:'<span class="kos">● kosong</span>'}</td>`:`<td>${it&&(c==='qty'||it[c])?(c==='qty'?esc(it[c]):`<span class="cx" title="${esc(it[c])}">${esc(it[c])}</span>`):'-'}</td>`).join('')+'</tr>'}).join('');
- $('#emp').hidden=r.length>0;
+ $('#emp').hidden=r.length>0;renderSum()
 }
+// ---- Ringkasan data di halaman awal (V45): dihitung dari seluruh data (tidak ikut pencarian) ----
+const nf=n=>n>=1e6?(n/1e6).toLocaleString('id-ID',{maximumFractionDigits:1})+' jt':n.toLocaleString('id-ID');
+function renderSum(){
+ const lots=Object.keys(I),used=new Set(M.filter(m=>m.lotcode).map(m=>m.lotcode)),filled=M.filter(m=>m.lotcode).length;
+ let qty=0;const by={};
+ lots.forEach(k=>{const it=I[k],q=Number(it.qty)||0,md=String(it.model||'').trim();qty+=q;const g=by[md]=by[md]||{n:0,q:0};g.n++;g.q+=q});
+ const R={};M.forEach(m=>{if(m.lotcode)(R[m.lotcode]=R[m.lotcode]||[]).push(m.idrak)});Object.values(R).forEach(x=>x.sort(nat));
+ SL=lots.slice().sort(nat).map(k=>({k,it:I[k],r:R[k]||[]}));$('#sumLn').textContent=SL.length;renderSumLots();
+ {const old=lots.filter(k=>{const s=String(I[k].spk||'').trim();return /^\d+$/.test(s)&&!k.startsWith('('+s+')')}).length,b=$('#mig');b.hidden=!old;b.textContent=old?old+' lot belum memakai format (SPK) LOTCODE. Jalankan tools/migrate_v47.sql di Supabase, lalu muat ulang aplikasi.':''}
+ const T=[[M.length,'Total IDRak'],[filled,'IDRak terisi'],[M.length-filled,'IDRak kosong'],[lots.length,'Lot'],[qty,'Total qty'],[lots.filter(k=>!used.has(k)).length,'Lot tanpa rak']];
+ $('#tiles').innerHTML=T.map(([v,l])=>`<div class="tile"><b title="${esc(v.toLocaleString('id-ID'))}">${esc(nf(v))}</b><span>${esc(l)}</span></div>`).join('');
+ const ms=Object.keys(by).sort((x,y)=>by[y].q-by[x].q||nat(x,y));$('#sumMn').textContent=ms.length;
+ $('#sumML').innerHTML=ms.map(md=>{const g=by[md],t=`<span>${esc(md||'(tanpa model)')}</span><span>${g.n} lot · ${esc(nf(g.q))}</span>`;return md?`<button type="button" class="ml" data-m="${esc(md)}" title="Tampilkan baris model ini">${t}</button>`:`<div class="ml">${t}</div>`}).join('')}
+// daftar Per lotcode & lokasi: tiap lot + semua IDRak tempatnya berada; cari di lotcode/rak/model/style/SPK/qty (beberapa kata = semua cocok)
+let SL=[];
+function renderSumLots(){
+ const tk=toks($('#sumLq').value),rows=SL.filter(x=>{if(!tk.length)return true;const f=[x.k,x.it.model,x.it.style,x.it.spk,x.it.qty,...x.r].map(v=>String(v??'').toUpperCase());return tk.every(t=>f.some(y=>y.includes(t)))});
+ $('#sumLL').innerHTML=rows.length?rows.map(x=>{const it=x.it,sub=[it.model||'-',it.style||'',it.spk?'SPK '+it.spk:'','Qty '+(it.qty??0)].filter(Boolean).map(esc).join(' · ');
+  return `<button type="button" class="ml" data-l="${esc(x.k)}" title="Tampilkan baris lot ini di tabel"><span><b>${esc(x.k)}</b><small>${sub}</small></span><span class="lo${x.r.length?'':' no'}">${x.r.length?esc(x.r.join(', ')):'-'}</span></button>`}).join(''):'<div class="ml"><span>Tidak ada lot yang cocok.</span></div>'}
+$('#sumLq').addEventListener('input',renderSumLots);
+$('#sumLL').onclick=e=>{const b=e.target.closest('button.ml');if(!b)return;$('#sq').value=b.dataset.l.toUpperCase();render();$('#sq').scrollIntoView({block:'center',behavior:'smooth'})};
+$('#sumML').onclick=e=>{const b=e.target.closest('button.ml');if(!b)return;$('#sq').value=b.dataset.m.toUpperCase();render();$('#sq').scrollIntoView({block:'center',behavior:'smooth'})};
+{const t=$('#sumT'),set=o=>{$('#sumB').hidden=!o;t.setAttribute('aria-expanded',String(o));t.setAttribute('aria-label',o?'Ciutkan ringkasan':'Buka ringkasan');try{localStorage.setItem('wh_sum',o?'1':'0')}catch{}};
+ t.onclick=()=>set($('#sumB').hidden);let o=true;try{o=localStorage.getItem('wh_sum')!=='0'}catch{}$('#sumB').hidden=!o;t.setAttribute('aria-expanded',String(o))}
 $('#sq').addEventListener('input',()=>render());
 $('#sx').onclick=()=>{$('#sq').value='';render();$('#sq').focus()};
 $('#sq').addEventListener('keydown',e=>{if(e.key==='Escape'){$('#sq').value='';render()}});
@@ -90,8 +114,14 @@ let flt='',editLot=false,lastV=null,wasNew=false,forceNew=false;
 const toks=t=>String(t||'').toUpperCase().split(/\s+/).filter(Boolean);
 // cari di semua kolom lot (lotcode, model, style, SPK, qty); beberapa kata dipisah spasi = semuanya harus cocok (di kolom mana pun)
 const hit=(k,t)=>{const tk=toks(t);if(!tk.length)return true;const it=I[k],f=[k,it.model,it.style,it.spk,it.qty].map(x=>String(x??'').toUpperCase());return tk.every(x=>f.some(y=>y.includes(x)))};
+// ---- Kunci lot = "(SPK) LOTCODE" (V47), mis. (3000) J09T525: SPK hanya angka, di dalam kurung, lalu satu spasi dan lotcode. Di form tetap dua isian terpisah. SPK kosong = hanya lotcode.
+const parseKey=k=>{const s=String(k||'').trim(),m=/^\(\s*(\d+)\s*\)\s*(.*)$/.exec(s);return m?{spk:m[1],lot:m[2].trim(),paren:true}:{spk:'',lot:s,paren:false}};
+const mkKey=(lot,spk)=>{lot=String(lot||'').trim().toUpperCase();spk=String(spk||'').trim();return spk?'('+spk+') '+lot:lot};
+const digits=s=>String(s||'').replace(/\D/g,'');
+const looksKey=v=>{const p=parseKey(v);return !!p.lot&&!/[\s()]/.test(p.lot)};   // teks yang bisa jadi lotcode (bukan pencarian beberapa kata)
+['#fSpk','#nlSpk'].forEach(s=>$(s).addEventListener('input',e=>{const d=digits(e.target.value);if(d!==e.target.value)e.target.value=d}));
 const similar=v=>Object.keys(I).some(k=>hit(k,v));   // mirip = cocok di lotcode / model / style / SPK / qty
-const newOk=v=>!!v&&!I[v]&&(forceNew||(!similar(v)&&!/\s/.test(v)));   // teks berspasi = pencarian beberapa kata, bukan usulan lot baru (Tambah/Enter tetap bisa memaksa)
+const newOk=v=>!!v&&!I[v]&&(forceNew||(!similar(v)&&looksKey(v)));   // teks berspasi = pencarian beberapa kata, bukan usulan lot baru (Tambah/Enter tetap bisa memaksa)
 const setLotF=it=>{$('#fModel').value=it?.model||'';$('#fStyle').value=it?.style||'';$('#fSpk').value=it?.spk||'';$('#fQty').value=it?.qty??''};
 const RAKS=[...['A','B'].flatMap(z=>Array.from({length:10},(_,i)=>i+1).flatMap(r=>Array.from({length:8},(_,k)=>z+r+'-'+(k+1)))),'STG']; // zona A/B x rak 1-10 x kolom 1-8, + STG (staging)
 const lastRak=()=>{try{return localStorage.getItem('wh_lastrak')||''}catch{return''}};
@@ -108,7 +138,7 @@ $('#acRak').addEventListener('click',e=>{const o=e.target.closest('.sgt');if(o){
 const rakChg=()=>{$('#rakNew').hidden=$('#rak').value!=='__new'};
 $('#rak').onchange=rakChg;
 // semua isian teks otomatis HURUF BESAR (dipasang di tingkat dokumen agar selalu jalan lebih dulu)
-const UPQ='#q,#rakNew,#fModel,#fStyle,#fSpk,#sq,#hsq,#nlLot,#nlModel,#nlStyle,#nlSpk';
+const UPQ='#q,#rakNew,#fModel,#fStyle,#fSpk,#sq,#hsq,#nlLot,#nlModel,#nlStyle,#nlSpk,#sumLq';
 const toUp=e=>{const el=e.target;if(!el||!el.matches||!el.matches(UPQ))return;const u=el.value.toUpperCase();if(u===el.value)return;
  const s=el.selectionStart,n=el.selectionEnd;el.value=u;try{el.setSelectionRange(s,n)}catch{}};
 ['input','change','blur','keyup','paste','compositionend'].forEach(t=>document.addEventListener(t,e=>{t==='paste'?setTimeout(()=>toUp(e),0):toUp(e)},true));
@@ -121,7 +151,11 @@ function upd(){
  if(v!==lastV){editLot=false;forceNew=false;lastV=v}
  const nok=newOk(v);$('#lotMsg').hidden=true;
  if(nok&&!wasNew)setLotF(null);wasNew=nok;
- $('#lotf').hidden=!((nok||editLot)&&$('#nl').hidden);   // selama panel Lot baru terbuka, form lot otomatis disembunyikan (hindari dobel)$('#editLot').hidden=!v||isNew||editLot;$('#delLot').hidden=!v||isNew;
+ // selama panel Lot baru terbuka, form lot otomatis disembunyikan (hindari dobel)
+ $('#lotf').hidden=!((nok||editLot)&&$('#nl').hidden);
+ $('#editLot').hidden=!v||isNew||editLot;$('#delLot').hidden=!v||isNew;
+ // SPK bagian dari kunci lot "(SPK) LOTCODE": terkunci saat mengubah lot yang ada, dan saat lotcode baru sudah memuat SPK-nya
+ {const pk=parseKey(v);$('#fSpk').readOnly=editLot||(nok&&pk.paren);if(nok&&pk.paren&&!editLot)$('#fSpk').value=pk.spk}
  const ft=flt.trim(),t=ft.toLowerCase(),all=Object.keys(I).sort(nat),R={};
  M.forEach(m=>{if(m.lotcode)(R[m.lotcode]=R[m.lotcode]||[]).push(m.idrak)});Object.values(R).forEach(a=>a.sort(nat));
  const chip=k=>`<button type="button" class="chp${k===v?' on':''}" data-l="${esc(k)}">${esc(k)}<i>${esc(I[k].qty)}</i></button>`;
@@ -143,7 +177,7 @@ function upd(){
  h+=shown.map(k=>{const r=R[k]||[],rt=r.length?r.slice(0,2).join(', ')+(r.length>2?' +'+(r.length-2):''):'';
   return `<div class="o${k===v?' sel':''}" data-l="${esc(k)}"><div><b>${hlTxt(k,t)}</b><small>${[hlTxt(I[k].model||'-',t),I[k].style?hlTxt(I[k].style,t):'',I[k].spk?'SPK '+hlTxt(I[k].spk,t):'','Qty '+hlTxt(I[k].qty,t)].filter(Boolean).join(' · ')}</small></div>${rt?`<span class="rt k">${esc(rt)}</span>`:''}</div>`}).join('');
  if(keys.length>shown.length)h+=`<div class="o more" data-more="1"><span>Lihat ${keys.length-shown.length} lagi</span></div>`;
- if(t&&$('#nl').hidden&&!I[ft]&&(forceNew||(!byAny.length&&!/\s/.test(ft))))h+=`<div class="o${nok&&v===ft?' sel':''}" data-l="${esc(ft)}"><b>+ Lot baru “${esc(ft)}”</b></div>`;
+ if(t&&$('#nl').hidden&&!I[ft]&&(forceNew||(!byAny.length&&looksKey(ft))))h+=`<div class="o${nok&&v===ft?' sel':''}" data-l="${esc(ft)}"><b>+ Lot baru “${esc(ft)}”</b></div>`;
  else if(t&&!keys.length)h+=`<div class="o"><span>Tidak ada yang cocok.</span></div>`;
  $('#opts').innerHTML=h}
 $('#q').oninput=()=>{flt=$('#q').value;showAll=false;upd()};
@@ -153,14 +187,21 @@ $('#q').addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefaul
 const nlShow=on=>{$('#nl').hidden=!on;$('#lotAdd').setAttribute('aria-expanded',String(on))};
 $('#lotAdd').onclick=()=>{if(!$('#nl').hidden){nlShow(false);upd();return}
  const v=$('#q').value.trim();
- $('#nlLot').value=(v&&!/\s/.test(v)&&!I[v])?v.toUpperCase():'';['#nlModel','#nlStyle','#nlSpk','#nlQty'].forEach(s=>$(s).value='');
+ {const pk=parseKey(v),ok=v&&!I[v]&&looksKey(v);$('#nlLot').value=ok?pk.lot.toUpperCase():'';$('#nlSpk').value=ok?pk.spk:''}
+ ['#nlModel','#nlStyle','#nlQty'].forEach(s=>$(s).value='');nlPreview();
  $('#nlMsg').hidden=true;nlShow(true);upd();($('#nlLot').value?$('#nlModel'):$('#nlLot')).focus()};
 $('#nlCancel').onclick=()=>{nlShow(false);upd()};
-function nlCreate(){const lot=$('#nlLot').value.trim().toUpperCase(),m=$('#nlMsg'),q=$('#nlQty').value;
- const bad=!lot?'Isi lotcode dulu.':/\s/.test(lot)?'Lotcode tidak boleh berspasi.':I[lot]?'Lotcode “'+lot+'” sudah ada. Pilih dari daftar, atau gunakan Ubah data lot.':(q!==''&&!(+q>=0))?'Qty harus angka 0 atau lebih.':'';
+// kunci dari isian panel: Lotcode boleh langsung memuat "(SPK)"; kolom SPK menambah/menyamai
+function nlKey(){const p=parseKey($('#nlLot').value),sp=digits($('#nlSpk').value);return{p,sp,conflict:p.paren&&sp&&p.spk!==sp,key:mkKey(p.lot,p.paren&&!sp?p.spk:sp)}}
+function nlPreview(){const {p,key}=nlKey(),others=Object.keys(I).filter(k=>parseKey(k).lot.toUpperCase()===p.lot.toUpperCase()&&k!==key);
+ $('#nlKey').textContent=p.lot?key:'-';const h=$('#nlHint');h.hidden=!(p.lot&&others.length);h.textContent=others.length?'Lot '+p.lot.toUpperCase()+' sudah ada dengan SPK: '+others.slice(0,6).map(k=>parseKey(k).spk||'(kosong)').join(', ')+(others.length>6?' …':''):''}
+['#nlLot','#nlSpk'].forEach(s=>$(s).addEventListener('input',nlPreview));
+function nlCreate(){const {p,sp,conflict,key}=nlKey(),m=$('#nlMsg'),q=$('#nlQty').value;
+ const bad=!p.lot?'Isi lotcode dulu.':/[()]/.test(p.lot)?'Lotcode tidak boleh memuat tanda kurung. Tulis SPK di kolom SPK.':/\s/.test(p.lot)?'Lotcode tidak boleh berspasi.':conflict?'SPK di depan lotcode ('+p.spk+') berbeda dengan kolom SPK ('+sp+').':I[key]?'Lotcode “'+key+'” sudah ada. Pilih dari daftar, atau gunakan Ubah data lot.':(q!==''&&!(+q>=0))?'Qty harus angka 0 atau lebih.':'';
  if(bad){m.textContent=bad;m.hidden=false;return}
- nlShow(false);$('#q').value=lot;flt='';lastV=lot;forceNew=true;editLot=false;wasNew=false;upd();   // upd() mengosongkan form lot, jadi diisi sesudahnya
- $('#fModel').value=$('#nlModel').value.trim().toUpperCase();$('#fStyle').value=$('#nlStyle').value.trim().toUpperCase();$('#fSpk').value=$('#nlSpk').value.trim().toUpperCase();$('#fQty').value=q;
+ const spk=parseKey(key).spk;
+ nlShow(false);$('#q').value=key;flt='';lastV=key;forceNew=true;editLot=false;wasNew=false;upd();   // upd() mengosongkan form lot, jadi diisi sesudahnya
+ $('#fModel').value=$('#nlModel').value.trim().toUpperCase();$('#fStyle').value=$('#nlStyle').value.trim().toUpperCase();$('#fSpk').value=spk;$('#fQty').value=q;
  $('#lotf').scrollIntoView({block:'nearest'})}
 $('#nlOk').onclick=nlCreate;
 $('#nl').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();nlCreate()}else if(e.key==='Escape'){e.stopPropagation();e.preventDefault();nlShow(false);upd()}});
@@ -202,9 +243,17 @@ $('#add').onclick=()=>openForm();$('#cx').onclick=$('#cx2').onclick=()=>$('#dg')
 $('#tb').onclick=e=>{const tr=e.target.closest('tr');if(tr)openForm(M.find(x=>x.id===tr.dataset.id))};
 $('#fm2').onsubmit=async e=>{
  if(!needNet()){e.preventDefault();return}
- const rk=($('#rak').value==='__new'?$('#rakNew').value:$('#rak').value).trim().toUpperCase(),v=$('#q').value.trim().toUpperCase();
+ const rk=($('#rak').value==='__new'?$('#rakNew').value:$('#rak').value).trim().toUpperCase();let v=$('#q').value.trim().toUpperCase();
  if(!rk){e.preventDefault();$('#rakNew').focus();return}
  {const v0=$('#q').value.trim();if(v0&&!I[v0]&&!newOk(v0)){e.preventDefault();const m=$('#lotMsg');m.textContent='Lotcode “'+v0+'” belum ada. Pilih dari daftar, atau ketuk Tambah untuk membuat lot baru.';m.hidden=false;return}}
+ if(v&&!I[v]&&!editLot){   // lot baru: kunci = "(SPK) LOTCODE" dari isian Lotcode + SPK (atau SPK yang sudah tertulis di lotcode)
+  const p=parseKey(v),sp=$('#fSpk').value.trim(),m=$('#lotMsg'),err=t=>{e.preventDefault();m.textContent=t;m.hidden=false};
+  if(sp&&!/^\d+$/.test(sp)){err('SPK hanya angka.');return}
+  if(!p.lot){err('Isi lotcode dulu.');return}
+  if(/[()]/.test(p.lot)){err('Lotcode tidak boleh memuat tanda kurung. Tulis SPK di kolom SPK.');return}
+  if(p.paren&&sp&&p.spk!==sp){err('SPK di depan lotcode ('+p.spk+') berbeda dengan kolom SPK ('+sp+').');return}
+  const k=mkKey(p.lot,p.paren?p.spk:sp);
+  if(k!==v){if(I[k]){err('Lotcode “'+k+'” sudah ada. Pilih dari daftar.');return}v=k;$('#q').value=k}}
  const now=new Date().toISOString();
  try{localStorage.setItem('wh_lastrak',rk)}catch{}
  if(v)try{localStorage.setItem('wh_lastlots',JSON.stringify([v,...lastLots().filter(x=>x!==v)].slice(0,3)))}catch{}
@@ -433,7 +482,7 @@ $('#tChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a
 $('#tReset').onclick=()=>{SHT={...SH_DEF};SHF={...SHF_DEF,order:[...SHF_DEF.order],cols:[...SHF_DEF.cols]};shSave();fmtLoad();shRebuild()};
 $('#shFmtBtn').onclick=()=>{const p=$('#shFmt');p.hidden=!p.hidden;$('#shFmtBtn').setAttribute('aria-expanded',String(!p.hidden));$('#shFmtBtn').textContent='Atur format '+(p.hidden?'▾':'▴')};
 // ---- Riwayat perubahan (V41): teks statis dari tabel `history` (diisi trigger Supabase, lihat tools/history.sql) ----
-let hsN=0,hsQ='',hsDay='',hsTimer=0,hsBusy=false;const HS_PAGE=100;
+let hsN=0,hsQ='',hsDay='',hsTimer=0,hsBusy=false;const HS_PAGE=100,HS_DAYS=30;   // tampilkan 30 hari terakhir; baris lebih lama juga dihapus otomatis di server (pg_cron, lihat tools/history.sql)
 async function hsLoad(more){
  if(hsBusy)return;const box=$('#hsList'),msg=$('#hsMsg'),btn=$('#hsMore');
  if(!more){hsN=0;hsDay='';box.innerHTML=''}

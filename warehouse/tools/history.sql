@@ -83,5 +83,15 @@ end $$;
 drop trigger if exists items_log on items;
 create trigger items_log after insert or update on items for each row execute function log_items();
 
--- (opsional) hapus riwayat lebih dari 180 hari tiap hari, bersama jadwal pg_cron yang sudah ada:
--- select cron.schedule('hapus-riwayat-180hari','10 20 * * *',$$ delete from history where at < now() - interval '180 days'; $$);
+-- ---- Hapus otomatis riwayat > 30 hari (V48), tiap hari 20:10 UTC, bersama jadwal pg_cron yang sudah ada ----
+-- Aplikasi juga hanya menampilkan 30 hari terakhir, jadi tampilannya tetap benar walau jadwal belum aktif.
+-- Bila pg_cron belum aktif (Database -> Extensions -> pg_cron), bagian ini dilewati dengan NOTICE; jalankan ulang file ini sesudah mengaktifkannya.
+drop function if exists clear_history(int);   -- sisa percobaan tombol manual (bila pernah dijalankan)
+do $$
+begin
+  if to_regnamespace('cron') is null then
+    raise notice 'pg_cron belum aktif: riwayat > 30 hari belum dihapus otomatis. Aktifkan pg_cron lalu jalankan ulang file ini.';
+  else
+    perform cron.schedule('hapus-riwayat-30hari', '10 20 * * *', 'delete from public.history where at < now() - interval ''30 days''');
+  end if;
+end $$;

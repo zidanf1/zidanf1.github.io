@@ -1,11 +1,64 @@
 WAREHOUSE - MAPS
 RIWAYAT PERUBAHAN
-Versi terbaru: 44
+Versi terbaru: 48
 ==================================================
 
 Format: versi - perubahan. Yang terbaru di atas.
 (Catatan: riwayat sebelum V37 diambil dari README bagian 14.)
 
+
+V48
+- Riwayat perubahan dibersihkan OTOMATIS: disimpan 30 hari, yang lebih
+  lama dihapus tiap hari oleh pg_cron (job "hapus-riwayat-30hari").
+- Aplikasi hanya menampilkan 30 hari terakhir, dan dialog Riwayat
+  menampilkan catatan "Riwayat disimpan 30 hari ...".
+- Tanpa tombol bersihkan manual (dibatalkan).
+- WAJIB: jalankan ulang tools/history.sql sekali di Supabase (aman
+  diulang). Pastikan ekstensi pg_cron aktif (sudah dipakai untuk
+  hapus baris terhapus 7 hari).
+- Tes: 194 pemeriksaan.
+
+V47
+- PERUBAHAN BESAR: kunci lot = "(SPK) LOTCODE", mis. (3000) J09T525.
+  SPK hanya angka (huruf otomatis dibuang di kolom SPK), ditulis di
+  dalam kurung di depan, lalu satu spasi dan lotcode.
+- Di form, Lotcode dan SPK tetap dua isian terpisah; digabung
+  otomatis saat disimpan. SPK kosong = hanya lotcode.
+- Lotcode yang sama dengan SPK berbeda dihitung lot yang berbeda.
+- Panel Lot baru: Lotcode dan SPK berdampingan, ada pratinjau
+  "Disimpan sebagai ..." dan info SPK lain untuk lotcode yang sama.
+- Boleh mengetik (88)J21T1 langsung di kolom lotcode (SPK terisi
+  otomatis; kunci dirapikan). Ditolak bila SPK di depan berbeda
+  dengan kolom SPK, atau lotcode memuat kurung/spasi.
+- SPK terkunci saat "Ubah data lot" (bagian dari kunci).
+- Banner peringatan di kartu Ringkasan bila masih ada lot ber-SPK
+  angka yang belum berformat (SPK) LOTCODE.
+- WAJIB: jalankan tools/migrate_v47.sql sekali di Supabase (SQL
+  Editor), lalu muat ulang aplikasi di semua perangkat.
+- PERBAIKAN: tombol "Ubah data lot" dan "Hapus lotcode" tidak tampil
+  sejak V44 (komentar kode menelan baris yang menampilkannya).
+- PERBAIKAN: gaya tombol Batal / Buat lot di panel Lot baru.
+- Tes: 191 pemeriksaan.
+
+V46
+- Ringkasan: daftar "Per lotcode & lokasi". Tiap lot menampilkan
+  model, style, SPK, qty, dan SEMUA lokasi IDRak tempatnya berada
+  (lot tanpa rak diberi tanda "-").
+- Kolom cari di dalam daftar: lotcode, rak, model, style, SPK, qty
+  (beberapa kata dipisah spasi = semuanya harus cocok).
+- Ketuk satu lot untuk menyaring tabel Maps ke baris lot itu.
+- Tes: 168 pemeriksaan.
+
+V45
+- Ringkasan data di halaman awal (kartu di atas tabel Maps):
+  Total IDRak, IDRak terisi, IDRak kosong, Lot, Total qty, dan
+  Lot tanpa rak.
+- Rincian "Per model": jumlah lot dan qty tiap model (terbesar di
+  atas). Ketuk satu model untuk menyaring tabel ke model itu.
+- Angka dihitung dari seluruh data (tidak ikut pencarian). Qty
+  dijumlah per lot, bukan per rak.
+- Kartu bisa diciutkan; statusnya diingat di perangkat.
+- Tes: 160 pemeriksaan.
 
 V44
 - Form Lot baru dipindah dari pop-up menjadi PANEL tepat di bawah
