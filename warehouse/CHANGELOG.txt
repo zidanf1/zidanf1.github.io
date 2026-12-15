@@ -1,11 +1,31 @@
 WAREHOUSE - MAPS
 RIWAYAT PERUBAHAN
-Versi terbaru: 48
+Versi terbaru: 50
 ==================================================
 
 Format: versi - perubahan. Yang terbaru di atas.
 (Catatan: riwayat sebelum V37 diambil dari README bagian 14.)
 
+
+V50
+- Ringkasan "Per lotcode & lokasi": ikon tempat sampah untuk
+  menghapus lotcode, hanya pada lot yang TIDAK terpasang di rak
+  mana pun. Ada konfirmasi; dicek ulang saat diketuk (bila ternyata
+  sudah dipakai rak, penghapusan ditolak dan rak yang memakainya
+  disebutkan).
+- Form Tambah Baris: daftar lotcode tidak lagi menampilkan lokasi
+  rak (lokasi lengkap tetap ada di Ringkasan).
+- Tes: 208 pemeriksaan.
+
+V49
+- PERBAIKAN: saran Model dan Style hilang saat mengetik di panel
+  Lot baru. Saran kini muncul lagi di kedua kolom itu (maks. 2 saran,
+  Style diprioritaskan sesuai Model yang dipilih).
+- Memilih saran dengan panah + Enter tidak lagi ikut menekan
+  "Buat lot".
+- Penyebab: sejak V43 lot baru dibuat lewat panel, tetapi saran
+  hanya terpasang ke form lot di bawah daftar.
+- Tes: 203 pemeriksaan.
 
 V48
 - Riwayat perubahan dibersihkan OTOMATIS: disimpan 30 hari, yang lebih

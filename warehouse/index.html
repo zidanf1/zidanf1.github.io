@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Warehouse</title><meta name="app-version" content="48"><meta name="theme-color" content="#3d7ab5">
+<title>Warehouse</title><meta name="app-version" content="50"><meta name="theme-color" content="#3d7ab5">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icons/icon-192.png">
 <style>
 :root{color-scheme:light dark;--card:#fff;--row:#d7dee7;--hov:#f3f7fb;--sub:#667;--bd:#c8d0da;--bl:#3d7ab5;--dk:#2c5f8a;--lt:#e9f0f8;--gr:#137a48;--bg:#f4f6f9;--tx:#1d2733;--ln:#dfe5ec}
@@ -59,12 +59,13 @@ dialog{padding:0;border-radius:14px;width:min(92vw,440px)}
 #sumM{border-top:1px solid var(--ln)}#sumM summary{padding:10px 12px;cursor:pointer;font-size:13px;font-weight:600;color:var(--dk)}
 .ml{display:flex;justify-content:space-between;gap:10px;width:100%;padding:9px 12px;border:0;border-top:1px solid var(--ln);background:none;color:var(--tx);font:inherit;font-size:14px;text-align:left}button.ml{cursor:pointer}button.ml:hover{background:var(--hov)}.ml span:last-child{color:var(--sub);white-space:nowrap;font-variant-numeric:tabular-nums}.ml span:first-child{min-width:0;overflow-wrap:anywhere}
 #sumL{border-top:1px solid var(--ln)}#sumL summary{padding:10px 12px;cursor:pointer;font-size:13px;font-weight:600;color:var(--dk)}.sl{padding:0 12px 10px}.sl input{width:100%;box-sizing:border-box;text-transform:uppercase}.sl input::placeholder{text-transform:none}
+.mlw{display:flex;align-items:stretch;border-top:1px solid var(--ln)}.mlw>.ml{border-top:0;flex:1;min-width:0;width:auto}.mld{flex:none;width:48px;border:0;border-left:1px solid var(--ln);background:none;color:#b3261e;cursor:pointer;display:grid;place-items:center}.mld:hover{background:var(--hov)}
 .ml b{display:block;font-weight:600}.ml small{display:block;color:var(--sub);font-size:12px;margin-top:1px}.ml span.lo{max-width:48%;text-align:right;white-space:normal;overflow-wrap:anywhere;color:var(--tx);font-size:13px}.ml span.lo.no{color:var(--sub)}
 #nl input{width:100%;box-sizing:border-box}.nlp{margin-top:8px;padding:6px 12px 12px;border:1px solid var(--bd);border-radius:8px;background:var(--card)}.nlt{font-weight:700;font-size:13px;margin-top:6px}.nlb{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}.nlgo{background:var(--bl);border-color:var(--bl);color:#fff}.nlk{margin-top:8px;font-size:12px;color:var(--sub)}.nlk b{color:var(--tx);font-size:14px;margin-left:4px;overflow-wrap:anywhere}.nlh{margin-top:4px;font-size:12px;color:var(--sub)}
 input[readonly]{background:var(--lt);color:var(--sub)}.mig{margin:0 12px 10px;padding:8px 10px;border:1px solid #e0b64a;background:#fff6dc;color:#6b4e00;border-radius:8px;font-size:12px}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .mig{background:#2e2610;color:#e8c970;border-color:#6d5a1c}}:root[data-theme="dark"] .mig{background:#2e2610;color:#e8c970;border-color:#6d5a1c}
 #lotAdd{width:46px;padding:0;display:grid;place-items:center}#lotAdd[aria-expanded="true"]{background:var(--lt);border-color:var(--bl);color:var(--dk)}
 .lrow{display:flex;gap:8px;align-items:stretch}.lrow input{flex:1;min-width:0}.lrow .btn{flex:none}
-.o>div{min-width:0}.o small{display:block;color:var(--sub);font-size:12px;font-weight:400}.o .rt{text-align:right;font-size:12px;align-self:center}.o .rt.n{color:var(--dk);font-weight:600}.o.more{justify-content:center;color:var(--dk);font-weight:600}
+.o>div{min-width:0}.o small{display:block;color:var(--sub);font-size:12px;font-weight:400}.o.more{justify-content:center;color:var(--dk);font-weight:600}
 .o mark{background:#ffe58a;color:inherit;border-radius:2px}
 .ls{margin-top:8px;font-size:12px;color:var(--sub)}.ls b{font-weight:400;margin-right:6px}
 .lm{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}.lm:empty{display:none}
@@ -218,7 +219,7 @@ td.lc{max-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     <div class="seg" data-key="size"><button data-v="s">Kecil</button><button data-v="m">Normal</button><button data-v="l">Besar</button></div>
     <div class="mh2">Kepadatan baris</div>
     <div class="seg" data-key="dens"><button data-v="c">Rapat</button><button data-v="n">Nyaman</button></div>
-    <hr><small>Versi 48</small>
+    <hr><small>Versi 50</small>
   </div>
 </header>
 <div id="toasts" role="status" aria-live="polite"></div>
@@ -249,7 +250,7 @@ td.lc{max-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       <div class="nlt">Lot baru</div>
       <div class="row2"><div><label for="nlLot">Lotcode</label><input id="nlLot" spellcheck="false" autocorrect="off" autocapitalize="characters" autocomplete="off" placeholder="mis. J09T525"></div><div><label for="nlSpk">SPK</label><input id="nlSpk" inputmode="numeric" spellcheck="false" autocorrect="off" autocomplete="off" placeholder="angka, mis. 3000"></div></div>
       <div class="nlk">Disimpan sebagai <b id="nlKey">-</b></div><div id="nlHint" class="nlh" hidden></div>
-      <div class="row2"><div><label for="nlModel">Model</label><input id="nlModel" spellcheck="false" autocorrect="off" autocapitalize="characters" autocomplete="off"></div><div><label for="nlStyle">Style</label><input id="nlStyle" spellcheck="false" autocorrect="off" autocapitalize="characters" autocomplete="off"></div></div>
+      <div class="row2"><div><label for="nlModel">Model</label><input id="nlModel" spellcheck="false" autocorrect="off" autocapitalize="characters" autocomplete="off"><div class="ac" id="acNlModel" hidden></div></div><div><label for="nlStyle">Style</label><input id="nlStyle" spellcheck="false" autocorrect="off" autocapitalize="characters" autocomplete="off"><div class="ac" id="acNlStyle" hidden></div></div></div>
       <div class="row2"><div><label for="nlQty">Qty</label><input id="nlQty" type="number" min="0" inputmode="numeric"></div><div></div></div>
       <div id="nlMsg" class="msg" hidden></div>
       <div class="nlb"><button type="button" class="btn" id="nlCancel">Batal</button><button type="button" class="btn nlgo" id="nlOk">Buat lot</button></div>
@@ -322,5 +323,5 @@ td.lc{max-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 <script>(function(){function whFix(msg){var ok=false;try{ok=sessionStorage.getItem('wh_fix')}catch(e){}
  if(!ok){try{sessionStorage.setItem('wh_fix','1')}catch(e){}
   Promise.all([navigator.serviceWorker?navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}):0,window.caches?caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}):0]).then(function(){location.reload()},function(){location.reload()});return}
- var d=document.createElement('div');d.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99;background:#b3261e;color:#fff;padding:10px 14px;font:14px sans-serif';d.textContent=msg;document.body.appendChild(d)}if(window.WH_VER!=='48')whFix('app.js tidak sama versinya dengan index.html. Ganti keduanya dengan isi warehouse-final.zip terbaru, lalu tekan Ctrl+Shift+R.')})();</script>
+ var d=document.createElement('div');d.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99;background:#b3261e;color:#fff;padding:10px 14px;font:14px sans-serif';d.textContent=msg;document.body.appendChild(d)}if(window.WH_VER!=='50')whFix('app.js tidak sama versinya dengan index.html. Ganti keduanya dengan isi warehouse-final.zip terbaru, lalu tekan Ctrl+Shift+R.')})();</script>
 </body></html>

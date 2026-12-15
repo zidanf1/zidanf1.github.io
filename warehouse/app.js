@@ -1,4 +1,4 @@
-window.WH_VER='48';
+window.WH_VER='50';
 function whFix(msg){var ok=false;try{ok=sessionStorage.getItem('wh_fix')}catch(e){}
  if(!ok){try{sessionStorage.setItem('wh_fix','1')}catch(e){}
   Promise.all([navigator.serviceWorker?navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}):0,window.caches?caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}):0]).then(function(){location.reload()},function(){location.reload()});return}
@@ -94,8 +94,15 @@ let SL=[];
 function renderSumLots(){
  const tk=toks($('#sumLq').value),rows=SL.filter(x=>{if(!tk.length)return true;const f=[x.k,x.it.model,x.it.style,x.it.spk,x.it.qty,...x.r].map(v=>String(v??'').toUpperCase());return tk.every(t=>f.some(y=>y.includes(t)))});
  $('#sumLL').innerHTML=rows.length?rows.map(x=>{const it=x.it,sub=[it.model||'-',it.style||'',it.spk?'SPK '+it.spk:'','Qty '+(it.qty??0)].filter(Boolean).map(esc).join(' · ');
-  return `<button type="button" class="ml" data-l="${esc(x.k)}" title="Tampilkan baris lot ini di tabel"><span><b>${esc(x.k)}</b><small>${sub}</small></span><span class="lo${x.r.length?'':' no'}">${x.r.length?esc(x.r.join(', ')):'-'}</span></button>`}).join(''):'<div class="ml"><span>Tidak ada lot yang cocok.</span></div>'}
+  return `<div class="mlw"><button type="button" class="ml" data-l="${esc(x.k)}" title="Tampilkan baris lot ini di tabel"><span><b>${esc(x.k)}</b><small>${sub}</small></span><span class="lo${x.r.length?'':' no'}">${x.r.length?esc(x.r.join(', ')):'-'}</span></button>${x.r.length?'':`<button type="button" class="mld" data-del="${esc(x.k)}" aria-label="Hapus lotcode ${esc(x.k)}" title="Hapus lotcode (tidak ada rak yang terpasang)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>`}</div>`}).join(''):'<div class="ml"><span>Tidak ada lot yang cocok.</span></div>'}
 $('#sumLq').addEventListener('input',renderSumLots);
+// hapus lot dari Ringkasan: hanya lot yang TIDAK dipakai rak mana pun (dicek ulang saat diketuk, karena data bisa berubah dari perangkat lain)
+$('#sumLL').addEventListener('click',async e=>{const d=e.target.closest('button.mld');if(!d)return;e.stopPropagation();
+ const k=d.dataset.del,it=I[k];if(!it||!needNet())return;
+ const aff=M.filter(m=>m.lotcode===k);
+ if(aff.length){alert('Lotcode '+k+' tidak bisa dihapus: masih dipakai '+aff.length+' rak ('+aff.slice(0,3).map(m=>m.idrak).join(', ')+(aff.length>3?', …':'')+').');return}
+ if(!confirm('Hapus lotcode '+k+'?\nTidak ada rak yang memakai lot ini.'))return;
+ await put('items',{...it,deleted:true,dirty:1,updated_at:new Date().toISOString()});await changed()});
 $('#sumLL').onclick=e=>{const b=e.target.closest('button.ml');if(!b)return;$('#sq').value=b.dataset.l.toUpperCase();render();$('#sq').scrollIntoView({block:'center',behavior:'smooth'})};
 $('#sumML').onclick=e=>{const b=e.target.closest('button.ml');if(!b)return;$('#sq').value=b.dataset.m.toUpperCase();render();$('#sq').scrollIntoView({block:'center',behavior:'smooth'})};
 {const t=$('#sumT'),set=o=>{$('#sumB').hidden=!o;t.setAttribute('aria-expanded',String(o));t.setAttribute('aria-label',o?'Ciutkan ringkasan':'Buka ringkasan');try{localStorage.setItem('wh_sum',o?'1':'0')}catch{}};
@@ -156,8 +163,7 @@ function upd(){
  $('#editLot').hidden=!v||isNew||editLot;$('#delLot').hidden=!v||isNew;
  // SPK bagian dari kunci lot "(SPK) LOTCODE": terkunci saat mengubah lot yang ada, dan saat lotcode baru sudah memuat SPK-nya
  {const pk=parseKey(v);$('#fSpk').readOnly=editLot||(nok&&pk.paren);if(nok&&pk.paren&&!editLot)$('#fSpk').value=pk.spk}
- const ft=flt.trim(),t=ft.toLowerCase(),all=Object.keys(I).sort(nat),R={};
- M.forEach(m=>{if(m.lotcode)(R[m.lotcode]=R[m.lotcode]||[]).push(m.idrak)});Object.values(R).forEach(a=>a.sort(nat));
+ const ft=flt.trim(),t=ft.toLowerCase(),all=Object.keys(I).sort(nat);
  const chip=k=>`<button type="button" class="chp${k===v?' on':''}" data-l="${esc(k)}">${esc(k)}<i>${esc(I[k].qty)}</i></button>`;
  // chip saran: hanya saat tidak sedang mengetik
  const rc=lastLots().filter(k=>I[k]).slice(0,3);
@@ -174,8 +180,8 @@ function upd(){
  $('#lotCnt').textContent=t?keys.length+' lot cocok':(lm?'Lot '+lm:'Semua lot')+' ('+keys.length+')';
  let h='';
  if(!t&&!lm)h+=`<div class="o${v===''?' sel':''}" data-l=""><span>— Kosong (tanpa lotcode) —</span></div>`;
- h+=shown.map(k=>{const r=R[k]||[],rt=r.length?r.slice(0,2).join(', ')+(r.length>2?' +'+(r.length-2):''):'';
-  return `<div class="o${k===v?' sel':''}" data-l="${esc(k)}"><div><b>${hlTxt(k,t)}</b><small>${[hlTxt(I[k].model||'-',t),I[k].style?hlTxt(I[k].style,t):'',I[k].spk?'SPK '+hlTxt(I[k].spk,t):'','Qty '+hlTxt(I[k].qty,t)].filter(Boolean).join(' · ')}</small></div>${rt?`<span class="rt k">${esc(rt)}</span>`:''}</div>`}).join('');
+ h+=shown.map(k=>{
+  return `<div class="o${k===v?' sel':''}" data-l="${esc(k)}"><div><b>${hlTxt(k,t)}</b><small>${[hlTxt(I[k].model||'-',t),I[k].style?hlTxt(I[k].style,t):'',I[k].spk?'SPK '+hlTxt(I[k].spk,t):'','Qty '+hlTxt(I[k].qty,t)].filter(Boolean).join(' · ')}</small></div></div>`}).join('');
  if(keys.length>shown.length)h+=`<div class="o more" data-more="1"><span>Lihat ${keys.length-shown.length} lagi</span></div>`;
  if(t&&$('#nl').hidden&&!I[ft]&&(forceNew||(!byAny.length&&looksKey(ft))))h+=`<div class="o${nok&&v===ft?' sel':''}" data-l="${esc(ft)}"><b>+ Lot baru “${esc(ft)}”</b></div>`;
  else if(t&&!keys.length)h+=`<div class="o"><span>Tidak ada yang cocok.</span></div>`;
@@ -216,22 +222,24 @@ $('#delLot').onclick=async()=>{const v=$('#q').value.trim(),it=I[v];if(!it||!nee
  for(const m of aff)await put('rows',{...m,lotcode:'',dirty:1,updated_at:now});
  $('#dg').close();await changed()};
 // ---- Autofill Model / Style: saran dari data lot yang pernah tersimpan ----
-const AC={fModel:'model',fStyle:'style'};
-function acList(id){const f=AC[id],t=$('#'+id).value.trim().toUpperCase(),mo=$('#fModel').value.trim().toUpperCase(),c={};
+// f = kolom data yang disarankan; m = kolom Model pasangannya (untuk memprioritaskan Style sesuai Model); s = kolom berikutnya setelah memilih saran; box = wadah saran
+const AC={fModel:{f:'model',m:'#fModel',s:'#fStyle',box:'#acModel'},fStyle:{f:'style',m:'#fModel',box:'#acStyle'},
+ nlModel:{f:'model',m:'#nlModel',s:'#nlStyle',box:'#acNlModel'},nlStyle:{f:'style',m:'#nlModel',box:'#acNlStyle'}};
+function acList(id){const f=AC[id].f,t=$('#'+id).value.trim().toUpperCase(),mo=$(AC[id].m).value.trim().toUpperCase(),c={};
  Object.values(I).forEach(it=>{const v=String(it[f]||'').trim().toUpperCase();if(!v)return;const o=c[v]=c[v]||{n:0,p:0};o.n++;if(f==='style'&&mo&&String(it.model||'').toUpperCase()===mo)o.p++});
  const r=Object.keys(c).filter(v=>!t||v.includes(t));
  if(r.length===1&&r[0]===t)return[];   // sudah terisi persis -> tak perlu saran
  return r.sort((a,b)=>(!!c[b].p-!!c[a].p)||(b.startsWith(t)-a.startsWith(t))||(c[b].n-c[a].n)||nat(a,b)).map(v=>({v,n:c[v].n,p:c[v].p}))}
-function acInit(){Object.keys(AC).forEach(id=>{const el=$('#'+id),box=$('#ac'+id.slice(1));let sel=-1;
+function acInit(){Object.keys(AC).forEach(id=>{const el=$('#'+id),box=$(AC[id].box);let sel=-1;
  const mark=()=>[...box.children].forEach((o,i)=>o.classList.toggle('sel',i===sel));
  const show=()=>{const l=acList(id).slice(0,2);sel=-1;box.innerHTML=l.map(x=>`<span class="sgt" data-v="${esc(x.v)}">${esc(x.v)}</span>`).join(' ');box.hidden=!l.length};
- const pick=v=>{el.value=v;box.hidden=true;if(id==='fModel')$('#fStyle').focus()};
+ const pick=v=>{el.value=v;box.hidden=true;if(AC[id].s)$(AC[id].s).focus()};
  el.addEventListener('focus',show);el.addEventListener('input',show);
  el.addEventListener('blur',()=>setTimeout(()=>{box.hidden=true},250));
  el.addEventListener('keydown',e=>{if(box.hidden)return;const n=box.children.length;
   if(e.key==='ArrowDown'){e.preventDefault();sel=(sel+1)%n;mark()}
   else if(e.key==='ArrowUp'){e.preventDefault();sel=(sel-1+n)%n;mark()}
-  else if(e.key==='Enter'&&sel>=0){e.preventDefault();pick(box.children[sel].dataset.v)}});
+  else if(e.key==='Enter'&&sel>=0){e.preventDefault();e.stopPropagation();pick(box.children[sel].dataset.v)}});   // stopPropagation: Enter di panel Lot baru = Buat lot, jangan ikut terpicu saat memilih saran
  box.addEventListener('mousedown',e=>e.preventDefault());
  box.addEventListener('click',e=>{const o=e.target.closest('.sgt');if(o)pick(o.dataset.v)})})}
 acInit();
