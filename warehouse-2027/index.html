@@ -123,7 +123,7 @@ tr.g th,tr.g td{border-top:3px solid var(--mr)}
         <button class="pri" id="addBtn" style="padding:0 14px">+ Baris</button>
       </div>
       <div class="r tools">
-        <input id="q" aria-label="Cari rak, lot" placeholder="Cari rak, lot" autocomplete="off">
+        <input id="q" aria-label="Cari rak, lot" placeholder="Cari rak, lot" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false">
         <div class="sortw">
           <button id="sortBtn" aria-haspopup="listbox" aria-expanded="false" style="font-weight:500;font-size:15px;white-space:nowrap"></button>
           <div class="menu-pop" id="sortMenu" hidden></div>
@@ -252,7 +252,9 @@ function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {'&'
 function nat(a, b) { return a.localeCompare(b, undefined, {numeric: true, sensitivity: 'base'}); }
 function lotOf(l) { return lots.find(function (x) { return x.lot === l; }); }
 function modelOf(l) { var x = lotOf(l); return x ? x.model : ''; }
-function up(el) { var p = el.selectionStart; el.value = el.value.toUpperCase(); try { el.setSelectionRange(p, p); } catch (e) {} }
+/* Jangan ubah el.value saat mengetik: di keyboard HP (composing) itu menghapus huruf yang baru diketik.
+   Tampilan huruf besar diatur CSS; nilai dinormalkan saat dibaca lewat V(). */
+function V(el) { return el.value.trim().toUpperCase(); }
 
 var LB = ['Per IDRak', 'Per Lotcode', 'Per Model'];
 // Rak A1-A10 dan B1-B10, masing-masing 8 subrak: A1-1 ... A1-8, A2-1 ... B10-8
@@ -320,7 +322,7 @@ $('#sum').onclick = function (e) {
   if (d) { var l = d.dataset.dellot; lots = lots.filter(function (x) { return x.lot !== l; }); if (ui.hl === l) ui.hl = null; enqueue('lots', 'lotcode', l, true); log('Hapus lotcode', l); commit(); }
   else if (h) { ui.hl = ui.hl === h.dataset.hl ? null : h.dataset.hl; render(); }
 };
-$('#q').oninput = function () { up(this); ui.q = this.value; render(); };
+$('#q').oninput = function () { ui.q = this.value; render(); };
 $('#sortBtn').onclick = function () { ui.menu = !ui.menu; render(); };
 $('#sortMenu').onclick = function (e) { var b = e.target.closest('[data-by]'); if (b) { ui.by = +b.dataset.by; ui.menu = false; render(); } };
 $('#dirBtn').onclick = function () { ui.desc = !ui.desc; ui.menu = false; render(); };
@@ -431,15 +433,15 @@ function openForm(mode, idx) {
   f = {mode: mode, idx: idx, open: '', confirm: false, hadLot: !!r.lot, rid: r.id};
   $('#layer').innerHTML = '<div class="scrim" data-act="cancel"></div><section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Form rak">' +
     '<div class="grip"></div><div class="r"><div><h2 style="font-size:18px">' + (mode === 'add' ? 'Tambah baris' : r.lot ? 'Ubah isi rak' : 'Isi rak') + '</h2><p style="font-size:13px">' + (mode === 'add' ? 'Isi ID rak dan lotcode' : 'Rak ' + esc(r.id)) + '</p></div><span class="chip" id="fChip"></span></div>' +
-    (mode === 'add' ? '<div class="fld"><label for="fId">IDRak</label><input id="fId" autocomplete="off" placeholder="Pilih atau ketik IDRak"><div id="idList"></div></div>' : '') +
-    '<div class="fld"><label for="fLot">Lotcode</label><div class="r" style="gap:8px"><input id="fLot" autocomplete="off" placeholder="Cari lotcode…" style="flex:1;min-width:0"><button class="addlot" data-act="addLot" aria-label="Tambah lotcode baru">+</button></div><div class="reco" id="reco"></div><div id="lotList"></div></div>' +
+    (mode === 'add' ? '<div class="fld"><label for="fId">IDRak</label><input id="fId" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Pilih atau ketik IDRak"><div id="idList"></div></div>' : '') +
+    '<div class="fld"><label for="fLot">Lotcode</label><div class="r" style="gap:8px"><input id="fLot" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Cari lotcode…" style="flex:1;min-width:0"><button class="addlot" data-act="addLot" aria-label="Tambah lotcode baru">+</button></div><div class="reco" id="reco"></div><div id="lotList"></div></div>' +
     '<div class="fld"><span>Model</span><div class="ro" id="fModel"></div></div><div class="fld"><span>Style</span><div class="ro" id="fStyle"></div></div>' +
     '<label class="fld">Qty<input id="fQty" type="number" inputmode="numeric" min="0" placeholder="0"></label>' +
     '<div id="delArea"></div><p class="err" id="err" role="alert"></p>' +
     '<div class="r"><button style="flex:1;height:50px" data-act="cancel">Batal</button><button class="pri" style="flex:2;height:50px" data-act="save">Simpan</button></div></section>';
   $('#fLot').value = r.lot; $('#fQty').value = r.qty;
   var sh = $('#sheet');
-  sh.oninput = function (e) { if (e.target.id === 'fId' || e.target.id === 'fLot') { up(e.target); f.open = e.target.id === 'fId' ? 'id' : 'lot'; } $('#err').textContent = ''; upd(); };
+  sh.oninput = function (e) { if (e.target.id === 'fId' || e.target.id === 'fLot') { f.open = e.target.id === 'fId' ? 'id' : 'lot'; } $('#err').textContent = ''; upd(); };
   sh.onfocusin = function (e) { if (e.target.id === 'fId') f.open = 'id'; else if (e.target.id === 'fLot') f.open = 'lot'; upd(); };
   sh.onclick = formClick;
   upd();
@@ -453,7 +455,7 @@ function reco(q, cur) {
     .sort(function (a, b) { return used.indexOf(a.lot) >= 0 ? (used.indexOf(b.lot) >= 0 ? 0 : 1) : (used.indexOf(b.lot) >= 0 ? -1 : 0); });
 }
 function upd() {
-  var lot = $('#fLot').value.trim(), lq = lot.toLowerCase(), idEl = $('#fId'), idv = idEl ? idEl.value.trim() : '', iq = idv.toLowerCase();
+  var lot = V($('#fLot')), lq = lot.toLowerCase(), idEl = $('#fId'), idv = idEl ? V(idEl) : '', iq = idv.toLowerCase();
   var hit = lotOf(lot);
   $('#fModel').textContent = hit ? hit.model : '-'; $('#fStyle').textContent = hit ? hit.style : '-';
   var idNew = iq && IDS.every(function (x) { return x.toLowerCase() !== iq; });
@@ -481,7 +483,7 @@ function formClick(e) {
   if (a === 'cancel') closeForm();
   else if (a === 'pickId') { $('#fId').value = b.dataset.v.toUpperCase(); f.open = ''; upd(); }
   else if (a === 'pickLot') { $('#fLot').value = b.dataset.v; f.open = ''; upd(); }
-  else if (a === 'addLot') openLotForm($('#fLot').value.trim());
+  else if (a === 'addLot') openLotForm(V($('#fLot')));
   else if (a === 'askDel') { f.confirm = 'clear'; upd(); }
   else if (a === 'askRack') { f.confirm = 'rack'; upd(); }
   else if (a === 'noDel') { f.confirm = false; upd(); }
@@ -492,7 +494,7 @@ function formClick(e) {
     closeForm(); commit(); toast('Rak ' + o.id + ' dihapus');
   }
   else if (a === 'save') {
-    var lot = $('#fLot').value.trim(), qty = $('#fQty').value.trim(), id = $('#fId') ? $('#fId').value.trim() : '';
+    var lot = V($('#fLot')), qty = $('#fQty').value.trim(), id = $('#fId') ? V($('#fId')) : '';
     if (f.mode === 'add' && !id) { $('#err').textContent = 'Isi IDRak dulu.'; return; }
     if (lot && !lotOf(lot)) { $('#err').textContent = 'Lotcode belum terdaftar. Tekan + untuk menambahkannya.'; return; }
     if (f.mode === 'add') { var nr = {uid: uid(), id: id, lot: lot, qty: lot ? qty : ''}; rows.push(nr); qRow(nr); log('Tambah baris', id + (lot ? ' · ' + lot : '') + (lot && qty ? ' · Qty ' + qty : '')); }
@@ -510,21 +512,21 @@ function openLotForm(v) {
   var w = document.createElement('div'); w.id = 'lotLayer';
   w.innerHTML = '<div class="scrim" id="sc2" data-act="x"></div><section class="sheet" id="sheet2" role="dialog" aria-modal="true" aria-label="Form lotcode baru">' +
     '<div class="grip"></div><div class="r"><div><h2 style="font-size:18px">Lotcode baru</h2><p style="font-size:13px">Tambah ke daftar lotcode</p></div><span class="chip">Baru</span></div>' +
-    '<div class="fld"><span>Lotcode</span><div class="r" style="gap:8px"><input id="nPre" aria-label="SPK (opsional)" placeholder="SPK" inputmode="numeric" autocomplete="off" style="flex:1;min-width:0"><input id="nLot" aria-label="Lotcode" placeholder="Lotcode" autocomplete="off" style="flex:2;min-width:0"></div></div><p class="err" id="nErr"></p>' +
-    '<label class="fld">Model<input id="nModel" autocomplete="off" placeholder="Model"></label>' +
-    '<label class="fld">Style<input id="nStyle" autocomplete="off" placeholder="Style"></label>' +
+    '<div class="fld"><span>Lotcode</span><div class="r" style="gap:8px"><input id="nPre" aria-label="SPK (opsional)" placeholder="SPK" inputmode="numeric" autocomplete="off" style="flex:1;min-width:0"><input id="nLot" aria-label="Lotcode" placeholder="Lotcode" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" style="flex:2;min-width:0"></div></div><p class="err" id="nErr"></p>' +
+    '<label class="fld">Model<input id="nModel" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Model"></label>' +
+    '<label class="fld">Style<input id="nStyle" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Style"></label>' +
     '<div class="r"><button style="flex:1;height:50px" data-act="x">Batal</button><button class="pri" style="flex:2;height:50px" data-act="ok">Simpan lotcode</button></div></section>';
   $('#layer').appendChild(w);
   var m = /^[\[(]([^\])]+)[\])]\s*(.*)$/.exec(v);
   $('#nPre').value = m ? m[1] : ''; $('#nLot').value = m ? m[2] : v;
-  w.oninput = function (e) { if (e.target.id === 'nPre') e.target.value = e.target.value.replace(/\D/g, ''); else if (e.target.tagName === 'INPUT') up(e.target); $('#nErr').textContent = ''; };
+  w.oninput = function (e) { if (e.target.id === 'nPre') { var dg = e.target.value.replace(/\D/g, ''); if (dg !== e.target.value) e.target.value = dg; } $('#nErr').textContent = ''; };
   w.onclick = function (e) {
     var b = e.target.closest('[data-act]'); if (!b) return;
     if (b.dataset.act === 'x') { w.remove(); return; }
-    var c = $('#nLot').value.trim(), p = $('#nPre').value.trim(), l = c ? (p ? '[' + p + '] ' + c : c) : '';
+    var c = V($('#nLot')), p = $('#nPre').value.replace(/\D/g, ''), l = c ? (p ? '[' + p + '] ' + c : c) : '';
     if (!l) { $('#nErr').textContent = 'Lotcode wajib diisi.'; return; }
     if (lotOf(l)) { $('#nErr').textContent = 'Lotcode sudah ada.'; return; }
-    var nl = {lot: l, model: $('#nModel').value.trim() || '-', style: $('#nStyle').value.trim() || '-'}; lots.push(nl); qLot(nl);
+    var nl = {lot: l, model: V($('#nModel')) || '-', style: V($('#nStyle')) || '-'}; lots.push(nl); qLot(nl);
     log('Tambah lotcode', l); commit(); w.remove();
     if (f) { $('#fLot').value = l; f.open = ''; upd(); }
   };
