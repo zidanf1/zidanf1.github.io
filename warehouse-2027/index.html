@@ -470,9 +470,10 @@ function upd() {
     (list.length ? '' : '<p class="none">Lotcode tidak ditemukan</p>') + '</div>' : '';
   var rc = reco(lq, lq).slice(0, 4);
   $('#reco').innerHTML = f.open !== 'lot' && rc.length ? '<span class="rl">Rekomendasi lotcode</span>' + rc.map(function (x) { return '<button class="rc" data-act="pickLot" data-v="' + esc(x.lot) + '">' + esc(x.lot) + '</button>'; }).join('') : '';
-  $('#delArea').innerHTML = f.mode === 'edit' && f.hadLot ? (f.confirm ?
-    '<div class="confirm"><p>Hapus isi rak ini?</p><div class="r"><button style="flex:1" data-act="noDel">Tidak</button><button style="flex:1;background:#b3261e;color:#fff" data-act="yesDel">Ya, hapus</button></div></div>' :
-    '<button class="delbtn" data-act="askDel">Hapus isi rak ini</button>') : '';
+  if (f.mode !== 'edit') $('#delArea').innerHTML = '';
+  else if (f.confirm === 'clear') $('#delArea').innerHTML = '<div class="confirm"><p>Hapus isi rak ' + esc(f.rid) + '?</p><p style="font-weight:500;font-size:13px">Rak tetap ada, lotcode dan Qty dikosongkan.</p><div class="r"><button style="flex:1" data-act="noDel">Tidak</button><button style="flex:1;background:#b3261e;color:#fff" data-act="yesDel">Ya, hapus isi</button></div></div>';
+  else if (f.confirm === 'rack') $('#delArea').innerHTML = '<div class="confirm"><p>Hapus rak ' + esc(f.rid) + '?</p><p style="font-weight:500;font-size:13px">Rak dihapus dari daftar beserta isinya.</p><div class="r"><button style="flex:1" data-act="noDel">Tidak</button><button style="flex:1;background:#b3261e;color:#fff" data-act="yesRack">Ya, hapus rak</button></div></div>';
+  else $('#delArea').innerHTML = '<div class="r" style="gap:8px">' + (f.hadLot ? '<button class="delbtn" data-act="askDel">Hapus isi rak</button>' : '') + '<button class="delbtn" data-act="askRack">Hapus rak</button></div>';
 }
 function formClick(e) {
   var b = e.target.closest('[data-act]'), a = b && b.dataset.act;
@@ -481,9 +482,15 @@ function formClick(e) {
   else if (a === 'pickId') { $('#fId').value = b.dataset.v.toUpperCase(); f.open = ''; upd(); }
   else if (a === 'pickLot') { $('#fLot').value = b.dataset.v; f.open = ''; upd(); }
   else if (a === 'addLot') openLotForm($('#fLot').value.trim());
-  else if (a === 'askDel') { f.confirm = true; upd(); }
+  else if (a === 'askDel') { f.confirm = 'clear'; upd(); }
+  else if (a === 'askRack') { f.confirm = 'rack'; upd(); }
   else if (a === 'noDel') { f.confirm = false; upd(); }
   else if (a === 'yesDel') { log('Hapus isi rak', rows[f.idx].id + ' · ' + rows[f.idx].lot); rows[f.idx].lot = ''; rows[f.idx].qty = ''; qRow(rows[f.idx]); closeForm(); commit(); }
+  else if (a === 'yesRack') {
+    var o = rows[f.idx]; log('Hapus rak', o.id + (o.lot ? ' · ' + o.lot : ''));
+    enqueue('racks', 'uid', o.uid, true); rows.splice(f.idx, 1);
+    closeForm(); commit(); toast('Rak ' + o.id + ' dihapus');
+  }
   else if (a === 'save') {
     var lot = $('#fLot').value.trim(), qty = $('#fQty').value.trim(), id = $('#fId') ? $('#fId').value.trim() : '';
     if (f.mode === 'add' && !id) { $('#err').textContent = 'Isi IDRak dulu.'; return; }
