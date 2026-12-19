@@ -30,10 +30,10 @@ header .menu{background:#fff;color:var(--mr);border-radius:50%;display:flex;alig
 main{margin-top:-28px;padding:0 16px 32px;display:flex;flex-direction:column;gap:12px}
 .card{background:#fff;border:1px solid var(--bd);border-radius:14px;padding:12px;box-shadow:0 4px 12px #15203314}
 .pri{background:var(--gr);color:#fff}
-.sumhead{font-size:12px;color:var(--mu);margin-top:8px}
+.sumhead{font-size:12px;color:var(--mu);margin:8px 0 4px}
 .li3{display:flex;align-items:center;gap:8px;border-bottom:1px solid #e3e7ec}
 .li3.on{background:#f8ecea}
-.li{display:flex;justify-content:space-between;gap:12px;flex:1;min-width:0;background:none;border-radius:0;text-align:left;padding:0 4px;font-size:14px}
+.li{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:1;min-width:0;background:none;border-radius:0;text-align:left;padding:0 4px;font-size:14px}
 .li span{font-weight:500;color:var(--mu);text-align:right}
 .li3.on .li span{color:var(--mr);font-weight:800}
 .del{background:none;border:1px solid var(--rd);color:var(--rd);border-radius:8px;padding:0 12px;min-height:36px;font-size:13px}
@@ -67,13 +67,18 @@ tr.g th,tr.g td{border-top:3px solid var(--mr)}
 .opts{border:1px solid #cbd3dc;border-radius:10px;max-height:156px;overflow-y:auto}
 .opt{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border-radius:0;border-bottom:1px solid #eef1f5;text-align:left;padding:0 12px;font-size:14px;font-weight:500}
 .opt b{font-weight:800}.opt span{color:var(--mu);font-size:12px}
+.sg{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px}.sg:empty{display:none}
+.sgc{display:inline;height:auto;min-height:0;padding:6px 0;border:0;border-radius:0;background:none;color:#1a56c4;font-size:13px;font-weight:700}
+.sgs{color:var(--mu);font-size:13px}
+.sgc:hover,.sgc:focus-visible{text-decoration:underline}
+.sgc.on{font-weight:800;text-decoration:underline}
 .none{padding:12px;font-size:13px;color:var(--mu)}
-.reco{display:flex;flex-wrap:wrap;gap:6px}
+.reco{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px}
 .reco .rl{font-size:12px;font-weight:500;color:var(--mu);width:100%}
-.rc{min-height:36px;border-radius:18px;padding:0 12px;background:#f8ecea;color:var(--mr);border:1px solid #e6c9c6;font-size:13px}
 .delbtn{background:none;border:2px solid var(--rd);color:var(--rd);width:100%}
 .confirm{background:#fdecea;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;font-size:14px;font-weight:700}
 .shopt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:10px 16px;text-align:left;font-weight:500;color:var(--ink)}
+.sethd{margin:12px 0 2px;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mu)}
 .shopt b{font-size:16px;font-weight:800}.shopt span{font-size:13px;color:var(--mu)}
 .hday{font-size:12px;font-weight:800;color:var(--mu);margin-top:6px}
 .hi{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid #e3e7ec;font-size:14px}
@@ -106,9 +111,9 @@ tr.g th,tr.g td{border-top:3px solid var(--mr)}
     <div class="r">
       <div class="r" style="justify-content:flex-start;gap:12px">
         <div class="logo" aria-hidden="true">📦</div>
-        <div><h1 style="font-size:22px">Warehouse</h1><p style="font-size:13px">Semangat kerja hari ini!</p></div>
+        <div><h1 style="font-size:22px">Warehouse</h1><p id="tagline" style="font-size:13px">Semangat kerja hari ini!</p></div>
       </div>
-      <button class="menu" id="shareBtn" aria-label="Bagikan data"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button>
+      <button class="menu" id="shareBtn" aria-label="Pengaturan"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     </div>
   </header>
   <main>
@@ -123,7 +128,7 @@ tr.g th,tr.g td{border-top:3px solid var(--mr)}
         <button class="pri" id="addBtn" style="padding:0 14px">+ Baris</button>
       </div>
       <div class="r tools">
-        <input id="q" aria-label="Cari rak, lot" placeholder="Cari rak, lot" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false">
+        <input id="q" aria-label="Cari rak, lot" placeholder="Cari rak, lot" maxlength="60" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false">
         <div class="sortw">
           <button id="sortBtn" aria-haspopup="listbox" aria-expanded="false" style="font-weight:500;font-size:15px;white-space:nowrap"></button>
           <div class="menu-pop" id="sortMenu" hidden></div>
@@ -146,11 +151,56 @@ tr.g th,tr.g td{border-top:3px solid var(--mr)}
 var rows = []; // {id, lot, qty}
 var lots = []; // {lot, model, style}
 /* ================================================================== */
+/* ===== Pengamanan input =====
+   Aplikasi ini tidak menyusun SQL: data dikirim ke Supabase (PostgREST) sebagai JSON, nilai di URL di-encode,
+   dan database memakai query berparameter. Lapisan di bawah tetap membatasi apa yang boleh masuk:
+   panjang, karakter kontrol, serta nama tabel/kolom yang boleh dipanggil. Batas yang sama ada di supabase-schema.sql. */
+var LIM = {id: 40, lot: 60, model: 60, style: 60, qty: 12, act: 60, det: 500};
+function clean(s, n) {
+  return String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+}
+function okUid(u) { return typeof u === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(u); }
+function isoOr(v) { var t = Date.parse(v); return new Date(isFinite(t) ? t : Date.now()).toISOString(); }
+function normRows(a, strict) {
+  var out = [];
+  (Array.isArray(a) ? a : []).forEach(function (r) {
+    if (!r || typeof r !== 'object') return;
+    if (!okUid(r.uid)) { if (strict) return; r.uid = uid(); }
+    out.push({uid: r.uid, id: clean(r.id, LIM.id), lot: clean(r.lot, LIM.lot), qty: clean(r.qty, LIM.qty), ts: isFinite(Date.parse(r.ts)) ? r.ts : undefined});
+  });
+  return out;
+}
+function normLots(a) {
+  var out = [];
+  (Array.isArray(a) ? a : []).forEach(function (l) {
+    if (!l || typeof l !== 'object') return;
+    var c = clean(l.lot, LIM.lot); if (!c) return;
+    out.push({lot: c, model: clean(l.model, LIM.model) || '-', style: clean(l.style, LIM.style) || '-'});
+  });
+  return out;
+}
+function normHist(a, strict) {
+  var out = [];
+  (Array.isArray(a) ? a : []).forEach(function (x) {
+    if (!x || typeof x !== 'object') return;
+    if (!okUid(x.uid)) { if (strict) return; x.uid = uid(); }
+    out.push({uid: x.uid, t: isFinite(+x.t) ? +x.t : Date.now(), a: clean(x.a, LIM.act), d: clean(x.d, LIM.det)});
+  });
+  return out;
+}
+/* Daftar putih tabel/kolom untuk sinkronisasi. Apa pun di luar daftar ini tidak pernah dikirim ke server. */
+var TBL = {
+  racks:   {pk: 'uid',     key: okUid, row: function (o) { return {uid: o.uid, idrak: clean(o.idrak, LIM.id), lotcode: clean(o.lotcode, LIM.lot), qty: clean(o.qty, LIM.qty), updated_at: isoOr(o.updated_at)}; }},
+  lots:    {pk: 'lotcode', key: function (k) { return typeof k === 'string' && k.length > 0 && k.length <= LIM.lot; }, row: function (o) { return {lotcode: clean(o.lotcode, LIM.lot), model: clean(o.model, LIM.model) || '-', style: clean(o.style, LIM.style) || '-', updated_at: isoOr(o.updated_at)}; }},
+  history: {pk: 'uid',     key: okUid, row: function (o) { return {uid: o.uid, ts: isoOr(o.ts), action: clean(o.action, LIM.act), detail: clean(o.detail, LIM.det)}; }}
+};
+function showId(id) { return id || '(tanpa ID)'; }
+/* ============================ */
 var KEY = 'warehouse-maps-v2';
 var hist = []; // riwayat perubahan, disimpan 30 hari: {t, a, d}
-try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.rows && s.lots) { rows = s.rows; lots = s.lots; hist = s.hist || []; } } catch (e) {}
+try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.rows && s.lots) { rows = normRows(s.rows); lots = normLots(s.lots); hist = normHist(s.hist); } } catch (e) {}
 function pruneHist() { var c = Date.now() - 30 * 864e5; hist = hist.filter(function (x) { return x.t >= c; }); }
-function log(a, d) { var x = {uid: uid(), t: Date.now(), a: a, d: d || ''}; hist.unshift(x); pruneHist(); enqueue('history', 'uid', histDb(x)); }
+function log(a, d) { var x = {uid: uid(), t: Date.now(), a: clean(a, LIM.act), d: clean(d, LIM.det)}; hist.unshift(x); pruneHist(); enqueue('history', 'uid', histDb(x)); }
 pruneHist();
 function persist() { try { localStorage.setItem(KEY, JSON.stringify({rows: rows, lots: lots, hist: hist})); } catch (e) {} }
 
@@ -158,19 +208,19 @@ function persist() { try { localStorage.setItem(KEY, JSON.stringify({rows: rows,
    Isi SUPABASE_URL untuk mengaktifkan. Kosong = hanya simpan lokal, tanpa kunci.
    Kunci (anon key) tidak ditulis di file: pengguna memasukkannya di layar masuk
    dan diingat di localStorage. Buat tabel dulu dengan supabase-schema.sql. */
-var SUPABASE_URL = '';   // contoh: https://abcdxyz.supabase.co
-var SUPABASE_KEY = '';
+var SUPABASE_URL = 'https://cynbranelhwhfzoskxkc.supabase.co';   // contoh: https://abcdxyz.supabase.co
+var SUPABASE_KEY = 'sb_publishable_qtsL3ltwl-e_dv4O760AdA_B-8GJ3AR';
 try { SUPABASE_KEY = localStorage.getItem(KEY + '-key') || ''; } catch (e) {}
 /* ============================================ */
 function uid() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2); }
 rows.forEach(function (r) { if (!r.uid) r.uid = uid(); });
 hist.forEach(function (x) { if (!x.uid) x.uid = uid(); });
 var outbox = [], meta = {seeded: false}, syncState = 'local', busy = false;
-try { var m = JSON.parse(localStorage.getItem(KEY + '-sync')); if (m) { outbox = m.outbox || []; meta.seeded = !!m.seeded; } } catch (e) {}
+try { var m = JSON.parse(localStorage.getItem(KEY + '-sync')); if (m) { outbox = (Array.isArray(m.outbox) ? m.outbox : []).filter(function (o) { return o && typeof o === 'object'; }); meta.seeded = !!m.seeded; } } catch (e) {}
 function saveMeta() { try { localStorage.setItem(KEY + '-sync', JSON.stringify({outbox: outbox, seeded: meta.seeded})); } catch (e) {} }
-function rackDb(r) { return {uid: r.uid, idrak: r.id, lotcode: r.lot, qty: r.qty, updated_at: r.ts || new Date().toISOString()}; }
-function lotDb(l) { return {lotcode: l.lot, model: l.model, style: l.style, updated_at: new Date().toISOString()}; }
-function histDb(x) { return {uid: x.uid, ts: new Date(x.t).toISOString(), action: x.a, detail: x.d}; }
+function rackDb(r) { return TBL.racks.row({uid: r.uid, idrak: r.id, lotcode: r.lot, qty: r.qty, updated_at: r.ts}); }
+function lotDb(l) { return TBL.lots.row({lotcode: l.lot, model: l.model, style: l.style}); }
+function histDb(x) { return TBL.history.row({uid: x.uid, ts: x.t, action: x.a, detail: x.d}); }
 function enqueue(table, pk, row, del) {
   if (!SUPABASE_URL) return;
   var key = del ? row : row[pk];
@@ -204,6 +254,7 @@ function lock(msg) {
 function tryKey() {
   var k = $('#gKey').value.trim(), err = $('#gErr'), btn = $('#gGo');
   if (!k) { err.textContent = 'Masukkan kunci dulu.'; return; }
+  if (!/^[A-Za-z0-9._-]{8,2000}$/.test(k)) { err.textContent = 'Format kunci tidak valid.'; return; }
   if (!navigator.onLine) { err.textContent = 'Perlu internet untuk memeriksa kunci pertama kali.'; return; }
   btn.disabled = true; btn.textContent = 'Memeriksa…'; err.textContent = '';
   fetch(SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/racks?select=uid&limit=1', {headers: {apikey: k, Authorization: 'Bearer ' + k}})
@@ -224,10 +275,11 @@ function pull() {
   if (f || $('#lotLayer')) return Promise.resolve();   // jangan timpa data saat form terbuka
   var cut = new Date(Date.now() - 30 * 864e5).toISOString();
   return Promise.all([sb('racks?select=*&order=updated_at.asc'), sb('lots?select=*&order=lotcode.asc'), sb('history?select=*&order=ts.desc&ts=gte.' + encodeURIComponent(cut))]).then(function (r) {
+    if (!Array.isArray(r[0]) || !Array.isArray(r[1]) || !Array.isArray(r[2])) throw new Error('format data');
     if (!r[0].length && rows.length) throw new Error('server kosong');   // jaga data lokal bila akses ditolak
-    rows = r[0].map(function (x) { return {uid: x.uid, id: x.idrak, lot: x.lotcode || '', qty: x.qty || '', ts: x.updated_at}; });
-    lots = r[1].map(function (x) { return {lot: x.lotcode, model: x.model || '-', style: x.style || '-'}; });
-    hist = r[2].map(function (x) { return {uid: x.uid, t: Date.parse(x.ts), a: x.action, d: x.detail || ''}; });
+    rows = normRows(r[0].map(function (x) { return {uid: x.uid, id: x.idrak, lot: x.lotcode, qty: x.qty, ts: x.updated_at}; }), true);
+    lots = normLots(r[1].map(function (x) { return {lot: x.lotcode, model: x.model, style: x.style}; }));
+    hist = normHist(r[2].map(function (x) { return {uid: x.uid, t: Date.parse(x.ts), a: x.action, d: x.detail}; }), true);
     persist(); render();
     sb('history?ts=lt.' + encodeURIComponent(cut), {method: 'DELETE'}).catch(function () {});
   });
@@ -240,21 +292,26 @@ function flush() {
   function next() {
     var op = outbox[0];
     if (!op) return pull();
-    var p = op.del ? sb(op.table + '?' + op.pk + '=eq.' + encodeURIComponent(op.key), {method: 'DELETE'})
-      : sb(op.table + '?on_conflict=' + op.pk, {method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: [op.row]});
+    var t = Object.prototype.hasOwnProperty.call(TBL, op.table) ? TBL[op.table] : null, row = null, key = op.key;
+    if (t && op.pk === t.pk && !op.del && op.row && typeof op.row === 'object') { row = t.row(op.row); key = row[t.pk]; }
+    if (!t || op.pk !== t.pk || (!op.del && !row) || !t.key(key)) {   // operasi tidak dikenal/rusak: dibuang, tidak dikirim
+      outbox = outbox.filter(function (o) { return o !== op; }); saveMeta(); return next();
+    }
+    var p = op.del ? sb(op.table + '?' + op.pk + '=eq.' + encodeURIComponent(key), {method: 'DELETE'})
+      : sb(op.table + '?on_conflict=' + op.pk, {method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: [row]});
     return p.then(function () { outbox = outbox.filter(function (o) { return o !== op; }); saveMeta(); return next(); });
   }
   return next().then(function () { busy = false; setSync('ok'); }, function (e) { busy = false; if (/HTTP (401|403)/.test(e.message)) lock('Kunci ditolak server. Masukkan kunci yang benar.'); else setSync('err'); });
 }
 
 var $ = function (q) { return document.querySelector(q); };
-function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function nat(a, b) { return a.localeCompare(b, undefined, {numeric: true, sensitivity: 'base'}); }
 function lotOf(l) { return lots.find(function (x) { return x.lot === l; }); }
 function modelOf(l) { var x = lotOf(l); return x ? x.model : ''; }
 /* Jangan ubah el.value saat mengetik: di keyboard HP (composing) itu menghapus huruf yang baru diketik.
    Tampilan huruf besar diatur CSS; nilai dinormalkan saat dibaca lewat V(). */
-function V(el) { return el.value.trim().toUpperCase(); }
+function V(el) { return clean(el.value, el.maxLength > 0 ? el.maxLength : 200).toUpperCase(); }
 
 var LB = ['Per IDRak', 'Per Lotcode', 'Per Model'];
 // Rak A1-A10 dan B1-B10, masing-masing 8 subrak: A1-1 ... A1-8, A2-1 ... B10-8
@@ -273,7 +330,7 @@ tick(); setInterval(tick, 30000);
 function render() {
   // ringkasan
   var g = {}, filled = 0;
-  rows.forEach(function (r) { if (r.lot) { filled++; (g[r.lot] = g[r.lot] || []); if (g[r.lot].indexOf(r.id) < 0) g[r.lot].push(r.id); } });
+  rows.forEach(function (r) { if (r.lot) { filled++; (g[r.lot] = g[r.lot] || []); if (g[r.lot].indexOf(showId(r.id)) < 0) g[r.lot].push(showId(r.id)); } });
   var placed = Object.keys(g).sort(nat), unplaced = lots.map(function (x) { return x.lot; }).filter(function (l) { return !g[l]; });
   var h = '<p class="sumhead">' + placed.length + ' lotcode di rak · ' + filled + ' terisi · ' + (rows.length - filled) + ' kosong</p>';
   placed.forEach(function (l) {
@@ -307,7 +364,7 @@ function render() {
   v.forEach(function (o) {
     var gk = ui.by === 0 ? o.r.id.split('-')[0] : key(o.r), grp = prev !== null && gk !== prev ? ' class="g"' : '';
     prev = gk;
-    out += '<tr' + grp + ' data-i="' + o.i + '"><th scope="row"><button class="rb' + (ui.hl && o.r.lot === ui.hl ? ' hl' : '') + '" aria-label="Buka form ' + esc(o.r.id) + '">' + esc(o.r.id) + '</button></th><td>' + (esc(modelOf(o.r.lot)) || '-') +
+    out += '<tr' + grp + ' data-i="' + o.i + '"><th scope="row"><button class="rb' + (ui.hl && o.r.lot === ui.hl ? ' hl' : '') + '" aria-label="Buka form ' + esc(showId(o.r.id)) + '">' + esc(showId(o.r.id)) + '</button></th><td>' + (esc(modelOf(o.r.lot)) || '-') +
       '</td><td>' + (o.r.lot ? esc(o.r.lot) : '<span class="emp">● kosong</span>') + '</td><td class="q">' + (esc(o.r.qty) || '-') + '</td></tr>';
   });
   $('#tb').innerHTML = out || '<tr><td colspan="4" style="text-align:center;color:#556070">Tidak ada data</td></tr>';
@@ -343,7 +400,7 @@ function download(blob, name) {
 /* FORMAT WHATSAPP: ubah susunan pesan di fungsi ini */
 function waText() {
   var st = stamp(), lines = ['*Warehouse Maps*', st.tgl + ' ' + st.hm, ''];
-  visibleRows().forEach(function (r) { lines.push(r.id + ' | ' + (r.lot || 'kosong') + (r.qty ? ' | Qty ' + r.qty : '')); });
+  visibleRows().forEach(function (r) { lines.push(showId(r.id) + ' | ' + (r.lot || 'kosong') + (r.qty ? ' | Qty ' + r.qty : '')); });
   return lines.join('\n');
 }
 function shareWA() {
@@ -409,13 +466,13 @@ function closeShare() { var s = $('#shareLayer'); if (s) s.remove(); }
 $('#shareBtn').onclick = function () {
   closeShare();
   var w = document.createElement('div'); w.id = 'shareLayer';
-  w.innerHTML = '<div class="scrim" data-sh="x"></div><section class="sheet" role="dialog" aria-modal="true" aria-label="Bagikan data">' +
-    '<div class="grip"></div><h2 style="font-size:18px">Bagikan data</h2>' +
+  w.innerHTML = '<div class="scrim" data-sh="x"></div><section class="sheet" role="dialog" aria-modal="true" aria-label="Pengaturan">' +
+    '<div class="grip"></div><h2 style="font-size:18px">Pengaturan</h2><p class="sethd">Bagikan data</p>' +
     '<button class="shopt" data-sh="wa"><b>WhatsApp</b><span>Kirim ringkasan teks lewat WhatsApp</span></button>' +
     '<button class="shopt" data-sh="json"><b>Ekspor data JSON</b><span>Unduh semua data rak dan lotcode</span></button>' +
     '<button class="shopt" data-sh="png"><b>Screenshot data</b><span>Unduh tabel yang tampil sebagai gambar</span></button>' +
-    '<button class="shopt" data-sh="hist"><b>Riwayat 30 hari</b><span>Lihat perubahan data sebulan terakhir</span></button>' +
-    (deferredPrompt ? '<button class="shopt" data-sh="install"><b>Pasang aplikasi</b><span>Pasang di desktop sebagai aplikasi sendiri</span></button>' : '') +
+    '<p class="sethd">Data</p><button class="shopt" data-sh="hist"><b>Riwayat 30 hari</b><span>Lihat perubahan data sebulan terakhir</span></button>' +
+    (deferredPrompt ? '<p class="sethd">Aplikasi</p><button class="shopt" data-sh="install"><b>Pasang aplikasi</b><span>Pasang di desktop sebagai aplikasi sendiri</span></button>' : '') +
     (SUPABASE_KEY ? '<button class="shopt" data-sh="lock"><b>Keluar</b><span>Lupakan kunci di perangkat ini</span></button>' : '') +
     '<button style="height:50px" data-sh="x">Batal</button></section>';
   $('#app').appendChild(w);
@@ -432,9 +489,9 @@ function openForm(mode, idx) {
   var r = mode === 'edit' ? rows[idx] : {id: '', lot: '', qty: ''};
   f = {mode: mode, idx: idx, open: '', confirm: false, hadLot: !!r.lot, rid: r.id};
   $('#layer').innerHTML = '<div class="scrim" data-act="cancel"></div><section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Form rak">' +
-    '<div class="grip"></div><div class="r"><div><h2 style="font-size:18px">' + (mode === 'add' ? 'Tambah baris' : r.lot ? 'Ubah isi rak' : 'Isi rak') + '</h2><p style="font-size:13px">' + (mode === 'add' ? 'Isi ID rak dan lotcode' : 'Rak ' + esc(r.id)) + '</p></div><span class="chip" id="fChip"></span></div>' +
-    (mode === 'add' ? '<div class="fld"><label for="fId">IDRak</label><input id="fId" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Pilih atau ketik IDRak"><div id="idList"></div></div>' : '') +
-    '<div class="fld"><label for="fLot">Lotcode</label><div class="r" style="gap:8px"><input id="fLot" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Cari lotcode…" style="flex:1;min-width:0"><button class="addlot" data-act="addLot" aria-label="Tambah lotcode baru">+</button></div><div class="reco" id="reco"></div><div id="lotList"></div></div>' +
+    '<div class="grip"></div><div class="r"><div><h2 style="font-size:18px">' + (mode === 'add' ? 'Tambah baris' : r.lot ? 'Ubah isi rak' : 'Isi rak') + '</h2><p style="font-size:13px">' + (mode === 'add' ? 'IDRak wajib diisi, Qty boleh kosong' : 'Rak ' + esc(showId(r.id))) + '</p></div><span class="chip" id="fChip"></span></div>' +
+    (mode === 'add' ? '<div class="fld"><label for="fId">IDRak</label><input id="fId" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Pilih atau ketik IDRak (wajib)" aria-required="true" maxlength="40"><div id="idList"></div></div>' : '') +
+    '<div class="fld"><label for="fLot">Lotcode</label><div class="r" style="gap:8px"><input id="fLot" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Cari lotcode…" maxlength="60" style="flex:1;min-width:0"><button class="addlot" data-act="addLot" aria-label="Tambah lotcode baru">+</button></div><div class="reco" id="reco"></div><div id="lotList"></div></div>' +
     '<div class="fld"><span>Model</span><div class="ro" id="fModel"></div></div><div class="fld"><span>Style</span><div class="ro" id="fStyle"></div></div>' +
     '<label class="fld">Qty<input id="fQty" type="number" inputmode="numeric" min="0" placeholder="0"></label>' +
     '<div id="delArea"></div><p class="err" id="err" role="alert"></p>' +
@@ -471,10 +528,10 @@ function upd() {
     list.map(function (x) { return '<button class="opt" data-act="pickLot" data-v="' + esc(x.lot) + '"><b>' + esc(x.lot) + '</b><span>' + esc(x.model) + '</span></button>'; }).join('') +
     (list.length ? '' : '<p class="none">Lotcode tidak ditemukan</p>') + '</div>' : '';
   var rc = reco(lq, lq).slice(0, 4);
-  $('#reco').innerHTML = f.open !== 'lot' && rc.length ? '<span class="rl">Rekomendasi lotcode</span>' + rc.map(function (x) { return '<button class="rc" data-act="pickLot" data-v="' + esc(x.lot) + '">' + esc(x.lot) + '</button>'; }).join('') : '';
+  $('#reco').innerHTML = f.open !== 'lot' && rc.length ? '<span class="rl">Rekomendasi lotcode</span>' + rc.map(function (x) { return '<button class="sgc" data-act="pickLot" data-v="' + esc(x.lot) + '">' + esc(x.lot) + '</button>'; }).join('<span class="sgs" aria-hidden="true">-</span>') : '';
   if (f.mode !== 'edit') $('#delArea').innerHTML = '';
-  else if (f.confirm === 'clear') $('#delArea').innerHTML = '<div class="confirm"><p>Hapus isi rak ' + esc(f.rid) + '?</p><p style="font-weight:500;font-size:13px">Rak tetap ada, lotcode dan Qty dikosongkan.</p><div class="r"><button style="flex:1" data-act="noDel">Tidak</button><button style="flex:1;background:#b3261e;color:#fff" data-act="yesDel">Ya, hapus isi</button></div></div>';
-  else if (f.confirm === 'rack') $('#delArea').innerHTML = '<div class="confirm"><p>Hapus rak ' + esc(f.rid) + '?</p><p style="font-weight:500;font-size:13px">Rak dihapus dari daftar beserta isinya.</p><div class="r"><button style="flex:1" data-act="noDel">Tidak</button><button style="flex:1;background:#b3261e;color:#fff" data-act="yesRack">Ya, hapus rak</button></div></div>';
+  else if (f.confirm === 'clear') $('#delArea').innerHTML = '<div class="confirm"><p>Hapus isi rak ' + esc(showId(f.rid)) + '?</p><p style="font-weight:500;font-size:13px">Rak tetap ada, lotcode dan Qty dikosongkan.</p><div class="r"><button style="flex:1" data-act="noDel">Tidak</button><button style="flex:1;background:#b3261e;color:#fff" data-act="yesDel">Ya, hapus isi</button></div></div>';
+  else if (f.confirm === 'rack') $('#delArea').innerHTML = '<div class="confirm"><p>Hapus rak ' + esc(showId(f.rid)) + '?</p><p style="font-weight:500;font-size:13px">Rak dihapus dari daftar beserta isinya.</p><div class="r"><button style="flex:1" data-act="noDel">Tidak</button><button style="flex:1;background:#b3261e;color:#fff" data-act="yesRack">Ya, hapus rak</button></div></div>';
   else $('#delArea').innerHTML = '<div class="r" style="gap:8px">' + (f.hadLot ? '<button class="delbtn" data-act="askDel">Hapus isi rak</button>' : '') + '<button class="delbtn" data-act="askRack">Hapus rak</button></div>';
 }
 function formClick(e) {
@@ -487,20 +544,20 @@ function formClick(e) {
   else if (a === 'askDel') { f.confirm = 'clear'; upd(); }
   else if (a === 'askRack') { f.confirm = 'rack'; upd(); }
   else if (a === 'noDel') { f.confirm = false; upd(); }
-  else if (a === 'yesDel') { log('Hapus isi rak', rows[f.idx].id + ' · ' + rows[f.idx].lot); rows[f.idx].lot = ''; rows[f.idx].qty = ''; qRow(rows[f.idx]); closeForm(); commit(); }
+  else if (a === 'yesDel') { log('Hapus isi rak', showId(rows[f.idx].id) + ' · ' + rows[f.idx].lot); rows[f.idx].lot = ''; rows[f.idx].qty = ''; qRow(rows[f.idx]); closeForm(); commit(); }
   else if (a === 'yesRack') {
-    var o = rows[f.idx]; log('Hapus rak', o.id + (o.lot ? ' · ' + o.lot : ''));
+    var o = rows[f.idx]; log('Hapus rak', showId(o.id) + (o.lot ? ' · ' + o.lot : ''));
     enqueue('racks', 'uid', o.uid, true); rows.splice(f.idx, 1);
-    closeForm(); commit(); toast('Rak ' + o.id + ' dihapus');
+    closeForm(); commit(); toast('Rak ' + showId(o.id) + ' dihapus');
   }
   else if (a === 'save') {
-    var lot = V($('#fLot')), qty = $('#fQty').value.trim(), id = $('#fId') ? V($('#fId')) : '';
-    if (f.mode === 'add' && !id) { $('#err').textContent = 'Isi IDRak dulu.'; return; }
+    var lot = V($('#fLot')), qty = clean($('#fQty').value, LIM.qty), id = $('#fId') ? V($('#fId')) : '';
+    if (f.mode === 'add' && !id) { $('#err').textContent = 'IDRak wajib diisi.'; $('#fId').focus(); return; }
     if (lot && !lotOf(lot)) { $('#err').textContent = 'Lotcode belum terdaftar. Tekan + untuk menambahkannya.'; return; }
-    if (f.mode === 'add') { var nr = {uid: uid(), id: id, lot: lot, qty: lot ? qty : ''}; rows.push(nr); qRow(nr); log('Tambah baris', id + (lot ? ' · ' + lot : '') + (lot && qty ? ' · Qty ' + qty : '')); }
+    if (f.mode === 'add') { var nr = {uid: uid(), id: id, lot: lot, qty: lot ? qty : ''}; rows.push(nr); qRow(nr); log('Tambah baris', showId(id) + (lot ? ' · ' + lot : '') + (lot && qty ? ' · Qty ' + qty : '')); }
     else {
       var o = rows[f.idx], nq = lot ? qty : '';
-      if (o.lot !== lot || o.qty !== nq) log(o.lot ? (lot ? 'Ubah isi rak' : 'Kosongkan rak') : 'Isi rak', o.id + ': ' + (o.lot || 'kosong') + (o.qty ? ' (Qty ' + o.qty + ')' : '') + ' → ' + (lot || 'kosong') + (nq ? ' (Qty ' + nq + ')' : ''));
+      if (o.lot !== lot || o.qty !== nq) log(o.lot ? (lot ? 'Ubah isi rak' : 'Kosongkan rak') : 'Isi rak', showId(o.id) + ': ' + (o.lot || 'kosong') + (o.qty ? ' (Qty ' + o.qty + ')' : '') + ' → ' + (lot || 'kosong') + (nq ? ' (Qty ' + nq + ')' : ''));
       o.lot = lot; o.qty = nq; qRow(o);
     }
     closeForm(); commit();
@@ -512,24 +569,57 @@ function openLotForm(v) {
   var w = document.createElement('div'); w.id = 'lotLayer';
   w.innerHTML = '<div class="scrim" id="sc2" data-act="x"></div><section class="sheet" id="sheet2" role="dialog" aria-modal="true" aria-label="Form lotcode baru">' +
     '<div class="grip"></div><div class="r"><div><h2 style="font-size:18px">Lotcode baru</h2><p style="font-size:13px">Tambah ke daftar lotcode</p></div><span class="chip">Baru</span></div>' +
-    '<div class="fld"><span>Lotcode</span><div class="r" style="gap:8px"><input id="nPre" aria-label="SPK (opsional)" placeholder="SPK" inputmode="numeric" autocomplete="off" style="flex:1;min-width:0"><input id="nLot" aria-label="Lotcode" placeholder="Lotcode" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" style="flex:2;min-width:0"></div></div><p class="err" id="nErr"></p>' +
-    '<label class="fld">Model<input id="nModel" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Model"></label>' +
-    '<label class="fld">Style<input id="nStyle" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Style"></label>' +
+    '<div class="fld"><span>Lotcode</span><div class="r" style="gap:8px"><input id="nPre" aria-label="SPK (opsional)" placeholder="SPK" maxlength="10" inputmode="numeric" autocomplete="off" style="flex:1;min-width:0"><input id="nLot" aria-label="Lotcode" placeholder="Lotcode" maxlength="60" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" style="flex:2;min-width:0"></div></div><p class="err" id="nErr"></p>' +
+    '<div class="fld"><label for="nModel">Model</label><input id="nModel" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Model (wajib)" aria-required="true" maxlength="60"><div id="mList" class="sg"></div></div>' +
+    '<div class="fld"><label for="nStyle">Style</label><input id="nStyle" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Style (wajib)" aria-required="true" maxlength="60"><div id="sList" class="sg"></div></div>' +
     '<div class="r"><button style="flex:1;height:50px" data-act="x">Batal</button><button class="pri" style="flex:2;height:50px" data-act="ok">Simpan lotcode</button></div></section>';
   $('#layer').appendChild(w);
   var m = /^[\[(]([^\])]+)[\])]\s*(.*)$/.exec(v);
   $('#nPre').value = m ? m[1] : ''; $('#nLot').value = m ? m[2] : v;
-  w.oninput = function (e) { if (e.target.id === 'nPre') { var dg = e.target.value.replace(/\D/g, ''); if (dg !== e.target.value) e.target.value = dg; } $('#nErr').textContent = ''; };
+  /* Chips saran Model/Style di bawah kolom: diambil dari lotcode yang sudah ada, yang paling sering dipakai di depan.
+     Style yang pernah dipakai bersama Model yang sedang diisi diberi garis merah dan ditaruh paling depan.
+     Ketuk chip untuk mengisi; ketuk chip yang sedang terpilih untuk mengosongkan. */
+  function chipsHtml(kind) {
+    var q = V($(kind === 'm' ? '#nModel' : '#nStyle')).toLowerCase(), mdv = V($('#nModel')), cnt = Object.create(null), pri = Object.create(null);
+    lots.forEach(function (l) {
+      var val = kind === 'm' ? l.model : l.style;
+      if (!val || val === '-') return;
+      cnt[val] = (cnt[val] || 0) + 1;
+      if (kind === 's' && mdv && l.model === mdv) pri[val] = 1;
+    });
+    var list = Object.keys(cnt).filter(function (x) { return x.toLowerCase().indexOf(q) >= 0; });
+    list.sort(function (a, b) { return (pri[b] || 0) - (pri[a] || 0) || cnt[b] - cnt[a] || a.localeCompare(b); });
+    return list.slice(0, 12).map(function (x) {
+      var on = x.toLowerCase() === q;
+      return '<button type="button" class="sgc' + (on ? ' on' : '') + (pri[x] ? ' pr' : '') + '" data-act="pick' + kind + '" data-v="' + esc(x) + '" aria-pressed="' + on + '"' + (pri[x] ? ' title="Pernah dipakai dengan model ini"' : '') + '>' + esc(x) + '</button>';
+    }).join('<span class="sgs" aria-hidden="true">-</span>');
+  }
+  function showSug() { $('#mList').innerHTML = chipsHtml('m'); $('#sList').innerHTML = chipsHtml('s'); }
+  w.oninput = function (e) {
+    if (e.target.id === 'nPre') { var dg = e.target.value.replace(/\D/g, ''); if (dg !== e.target.value) e.target.value = dg; }
+    $('#nErr').textContent = '';
+    if (e.target.id === 'nModel' || e.target.id === 'nStyle') showSug();
+  };
   w.onclick = function (e) {
     var b = e.target.closest('[data-act]'); if (!b) return;
     if (b.dataset.act === 'x') { w.remove(); return; }
+    if (b.dataset.act === 'pickm' || b.dataset.act === 'picks') {
+      var el = $(b.dataset.act === 'pickm' ? '#nModel' : '#nStyle');
+      el.value = V(el) === b.dataset.v ? '' : b.dataset.v;
+      $('#nErr').textContent = ''; showSug(); return;
+    }
     var c = V($('#nLot')), p = $('#nPre').value.replace(/\D/g, ''), l = c ? (p ? '[' + p + '] ' + c : c) : '';
     if (!l) { $('#nErr').textContent = 'Lotcode wajib diisi.'; return; }
+    if (l.length > LIM.lot) { $('#nErr').textContent = 'Lotcode terlalu panjang (maks ' + LIM.lot + ' karakter).'; return; }
     if (lotOf(l)) { $('#nErr').textContent = 'Lotcode sudah ada.'; return; }
-    var nl = {lot: l, model: V($('#nModel')) || '-', style: V($('#nStyle')) || '-'}; lots.push(nl); qLot(nl);
+    var md = V($('#nModel')), sy = V($('#nStyle'));
+    if (!md) { $('#nErr').textContent = 'Model wajib diisi.'; $('#nModel').focus(); return; }
+    if (!sy) { $('#nErr').textContent = 'Style wajib diisi.'; $('#nStyle').focus(); return; }
+    var nl = {lot: l, model: md, style: sy}; lots.push(nl); qLot(nl);
     log('Tambah lotcode', l); commit(); w.remove();
     if (f) { $('#fLot').value = l; f.open = ''; upd(); }
   };
+  showSug();
   setTimeout(function () { $('#nLot').focus(); }, 30);
 }
 
@@ -549,6 +639,9 @@ setInterval(flush, 30000);
 $('#gGo').onclick = tryKey;
 $('#gKey').onkeydown = function (e) { if (e.key === 'Enter') tryKey(); };
 $('#gShow').onclick = function () { var k = $('#gKey'), s = k.type === 'password'; k.type = s ? 'text' : 'password'; this.textContent = s ? 'Sembunyi' : 'Lihat'; };
+/* Kalimat penyemangat di header: berganti acak setiap aplikasi dibuka. */
+var TAGS = ['Semangat kerja hari ini!', 'Rapi di rak, tenang di hati.', 'Satu lot, satu tempat.', 'Cek dua kali, hitung sekali.', 'Pelan-pelan, yang penting akurat.', 'Gudang rapi, kerja lancar.', 'Hari baik untuk stok yang cocok.', 'Setiap rak punya cerita.', 'Teliti itu keren.', 'Ayo, rak demi rak!'];
+$('#tagline').textContent = TAGS[Math.floor(Math.random() * TAGS.length)];
 persist(); render(); seed(); renderSync(); applyLock(); flush();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(function () {});
 </script>

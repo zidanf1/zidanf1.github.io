@@ -36,3 +36,45 @@ alter table history enable row level security;
 create policy "anon all racks"   on racks   for all to anon using (true) with check (true);
 create policy "anon all lots"    on lots    for all to anon using (true) with check (true);
 create policy "anon all history" on history for all to anon using (true) with check (true);
+
+-- ============================================================================
+-- PENGAMANAN DATA (anti-injeksi dan data sampah)
+-- ============================================================================
+-- Aplikasi tidak menyusun SQL. Semua permintaan lewat Supabase REST (PostgREST):
+-- nilai dikirim sebagai JSON dan dijalankan sebagai query berparameter, jadi teks
+-- seperti  '; DROP TABLE racks;--  hanya tersimpan sebagai teks biasa.
+-- Batasan di bawah menjaga agar permintaan langsung ke API (di luar aplikasi) pun
+-- tidak bisa menyimpan data yang terlalu panjang atau berisi karakter kontrol.
+-- Batas panjang sama dengan LIM di index.html. IDRak dan Qty boleh kosong, format bebas.
+--
+-- "not valid" = baris lama tidak diperiksa ulang, tetapi semua tulis baru wajib lolos.
+-- Setelah data lama dibersihkan, aktifkan penuh dengan:
+--   alter table racks validate constraint racks_input_chk;   (dan seterusnya)
+--
+-- PENTING bila Anda menambah fungsi (RPC) sendiri: jangan menyusun SQL dengan
+-- menyambung teks input (EXECUTE 'select ... ' || input). Pakai EXECUTE ... USING
+-- atau format('%L', input) / quote_literal().
+
+do $$ begin
+  alter table racks add constraint racks_input_chk check (
+    uid ~ '^[A-Za-z0-9_-]{1,64}$'
+    and char_length(idrak) <= 40 and char_length(lotcode) <= 60 and char_length(qty) <= 12
+    and (idrak || lotcode || qty) !~ '[[:cntrl:]]'
+  ) not valid;
+exception when duplicate_object then null; end $$;
+
+do $$ begin
+  alter table lots add constraint lots_input_chk check (
+    char_length(lotcode) between 1 and 60
+    and char_length(model) <= 60 and char_length(style) <= 60
+    and (lotcode || model || style) !~ '[[:cntrl:]]'
+  ) not valid;
+exception when duplicate_object then null; end $$;
+
+do $$ begin
+  alter table history add constraint history_input_chk check (
+    uid ~ '^[A-Za-z0-9_-]{1,64}$'
+    and char_length(action) <= 60 and char_length(detail) <= 500
+    and (action || detail) !~ '[[:cntrl:]]'
+  ) not valid;
+exception when duplicate_object then null; end $$;
