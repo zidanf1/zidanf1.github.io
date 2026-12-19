@@ -16,10 +16,11 @@ Bisa dibuka tanpa internet dan, kalau diaktifkan, disinkronkan ke Supabase.
 ## Fitur
 
 - Daftar rak A1-A10 dan B1-B10, masing-masing 8 subrak (A1-1 sampai B10-8). ID rak lain bisa ditambah sebagai rak baru.
-- IDRak wajib diisi di form Tambah baris, formatnya bebas, dan boleh duplikat. Qty boleh kosong. (Keputusan desain, jangan dianggap bug.) Baris lama tanpa ID tampil sebagai `(tanpa ID)`.
+- IDRak wajib diisi di form Tambah baris, formatnya bebas, dan boleh duplikat. Qty boleh kosong, tetapi bila diisi harus angka bulat dan rak harus berlotcode. (Keputusan desain, jangan dianggap bug.) Baris lama tanpa ID tampil sebagai `(tanpa ID)`.
 - Form Lotcode baru: Lotcode, Model, dan Style wajib diisi (SPK opsional). Model dan Style punya saran berupa teks biru dipisah ` - `.
 - Tambah, ubah, kosongkan, dan hapus rak.
 - Daftar lotcode (dengan awalan SPK opsional), lengkap dengan model dan style.
+- Pesan WhatsApp berbentuk **tabel rata** (IDRAK, LOTCODE, QTY) dengan model dan style di baris kedua tiap rak. Isinya mengikuti baris yang sedang tampil.
 - Tombol roda gigi di header membuka **Pengaturan**: bagikan data (WhatsApp, JSON, screenshot), riwayat 30 hari, pasang aplikasi, dan keluar.
 - Kalimat di bawah judul berganti acak setiap aplikasi dibuka (daftar `TAGS` di `index.html`).
 - Cari, urutkan, dan ringkasan per lotcode.
@@ -51,6 +52,46 @@ Naikkan `VERSION` di `sw.js` setiap kali file aplikasi diubah agar cache di pera
 ---
 
 ## Riwayat perubahan
+
+### 2026-12-19 - Service worker v7
+
+**Diubah: format pesan WhatsApp** (didesain bersama, dipilih: tabel rata, dengan model dan style)
+
+- Pesan kini berbentuk tabel monospace (blok kode WhatsApp) di bawah judul `*WAREHOUSE MAPS*` dan tanggal serta jam:
+  ```
+  IDRAK  LOTCODE        QTY
+  A1-1   [500] J10T333   12
+         AJ1 MID · S1
+  A1-2   [500] J10T333    4
+         AJ1 MID · S1
+
+  A2-1   J10T444          7
+         AJ1 LOW · S2
+  ```
+- Model dan style ada di baris kedua, sejajar di bawah lotcode. Satu baris lebar dengan semua kolom akan dipotong WhatsApp di layar HP (sekitar 32–36 karakter huruf monospace).
+- Baris kosong disisipkan di antara kelompok rak, sama seperti garis pemisah di tabel. Rak tanpa lot ditulis `-` pada lotcode dan Qty.
+- Lebar kolom menyesuaikan isi (biasanya 25 karakter). IDRak dipotong di 10 karakter dan lotcode di 18 dengan tanda `…`. Qty tidak pernah dipotong, supaya angkanya tidak berubah.
+- Pesan mengikuti baris yang sedang tampil, jadi hasil pencarian dan urutan ikut terkirim.
+- **Batas panjang:** teks setelah di-encode dibatasi 8000 karakter (`WA_MAX`). Bila lebih, model dan style dibuang lebih dulu dengan pemberitahuan. Bila masih lebih, baris dipotong dan pesan diakhiri `…dan N baris lain tidak muat`. Dengan 160 rak penuh, pesan tanpa model dan style sekitar 7.500 karakter. Angka 8000 adalah perkiraan hati-hati. Batas sebenarnya WhatsApp belum diverifikasi.
+- `sw.js`: `VERSION` dinaikkan dari `v6` ke `v7`.
+
+### 2026-12-19 - Service worker v6
+
+Perbaikan hasil pemeriksaan bug lanjutan. Setiap perbaikan diuji di Chrome headless dengan klik sungguhan (jsdom untuk sinkronisasi).
+
+**Diperbaiki**
+
+1. **Saran di form rak tidak terbuka saat kolom diketuk.** Penyebabnya `sh.onfocusin`, yang bukan properti event standar. Diganti `addEventListener('focusin', ...)`. Saat diuji ditemukan masalah kedua: lembar form memanjang ke atas ketika daftar terbuka, sehingga kolom bergeser dari bawah jari dan ketukan mendarat di elemen lain dan menutup daftar. Penentuan buka/tutup daftar kini memakai elemen tempat sentuhan dimulai (`pointerdown`).
+2. **Baris baru hilang dari layar saat sinkronisasi berjalan.** `pull()` kini membandingkan penghitung perubahan lokal (`rev`) dan isi antrean saat jawaban server tiba. Bila ada perubahan lokal di tengah jalan, hasil pull dibuang dan dijalankan ulang setelah perubahan terkirim (`again`). Pull juga dibatalkan bila form sedang terbuka, sehingga indeks `f.idx` tidak bisa menunjuk rak yang salah.
+3. **Hapus lotcode di Ringkasan langsung menghapus.** Kini muncul konfirmasi "Hapus lotcode ...?" (Tidak / Ya, hapus). Escape menutupnya tanpa menghapus. Saat konfirmasi disetujui, lot dicek ulang: bila ternyata sudah dipakai di rak, tidak dihapus.
+4. **Qty yang diketik hilang diam-diam bila lot kosong.** Kini ditolak dengan pesan "Isi lotcode dulu. Qty hanya untuk rak yang terisi."
+5. **Garis pemisah merah di antara hampir semua baris untuk IDRak bebas.** Pengelompokan memakai teks sebelum tanda `-` hanya bila ID memang mengandung `-`. ID tanpa `-` (misalnya `RAK1`) dianggap satu kelompok.
+6. **Validasi Qty.** Qty harus angka bulat 0 sampai 12 digit. `-5`, `2.5`, `1e3`, dan huruf ditolak dengan pesan. `007` disimpan sebagai `7`. Qty kosong tetap boleh. Baris lama yang Qty-nya tidak diubah tidak diperiksa ulang, sehingga baris dengan Qty lama seperti `2.5` tetap bisa disimpan.
+
+**Perlu diketahui**
+
+- Karena saran kini terbuka saat kolom diketuk, form Tambah baris langsung menampilkan daftar IDRak begitu dibuka (kolom IDRak otomatis terfokus). Ketuk judul atau area kosong untuk menutupnya.
+- `sw.js`: `VERSION` dinaikkan dari `v5` ke `v6`.
 
 ### 2026-12-19 - Service worker v5
 
@@ -128,11 +169,12 @@ Versi aplikasi yang diterima untuk diperiksa. Isinya sesuai bagian Fitur di atas
 
 ## Temuan yang belum diperbaiki
 
-Hasil pemeriksaan form input pada 2026-12-19. Poin yang sudah ditutup atau diputuskan bukan bug tidak ditulis lagi.
+Hasil pemeriksaan pada 2026-12-19. Poin 1 sampai 3 terbukti saat diuji. Poin 4 sampai 7 berasal dari pembacaan kode dan belum diuji di perangkat.
 
-1. **Qty tidak divalidasi nilainya.** Qty boleh kosong, tetapi nilai negatif atau desimal (`-5`, `2.5`) masih lolos. Isi yang tidak valid menjadi kosong tanpa pesan, karena `min="0"` tidak berpengaruh tanpa submit form.
-2. **Race condition sinkronisasi.** `pull()` yang sudah berjalan sebelum form dibuka bisa mengganti `rows`, sehingga `f.idx` menunjuk rak yang salah. Sebaiknya simpan `uid` rak, bukan indeks.
-3. **Scrim form rak tidak menutup form** (form lotcode dan riwayat menutup). Perilakunya tidak konsisten.
-4. **Mode edit selalu menulis ulang rak ke antrean sinkronisasi** walau tidak ada yang berubah, sehingga `updated_at` ikut berubah.
-5. **Daftar saran di form rak (kolom IDRak dan Lotcode) memakai `sh.onfocusin`**, yang bukan properti event standar di browser. Kemungkinan daftar baru terbuka setelah mengetik, belum saat kolom diketuk. Perbaikannya: pakai `addEventListener('focusin', ...)` seperti pada form Lotcode baru.
-6. **Baris lama tanpa ID tidak bisa diberi ID**, karena form ubah tidak punya kolom IDRak.
+1. **Scrim form rak tidak menutup form** (form lotcode dan riwayat menutup). Perilakunya tidak konsisten.
+2. **Mode edit selalu menulis ulang rak ke antrean sinkronisasi** walau tidak ada yang berubah, sehingga `updated_at` ikut berubah.
+3. **Baris lama tanpa ID tidak bisa diberi ID**, karena form ubah tidak punya kolom IDRak.
+4. **Screenshot data bisa gagal diam-diam di iPhone bila barisnya sangat banyak.** Dengan 160 baris, kanvasnya 22,5 juta piksel, di atas batas iOS Safari versi lama (16,7 juta). Bila gagal, tidak ada pesan karena hasil `toBlob` yang kosong diabaikan.
+5. **Batas panjang pesan WhatsApp belum diverifikasi.** `WA_MAX` (8000 karakter ter-encode) adalah perkiraan hati-hati. Bila ternyata WhatsApp menolak pesan yang lebih pendek, turunkan nilainya.
+6. **Service worker menyimpan halaman navigasi apa pun**, termasuk halaman error, karena tidak memeriksa `r.ok`.
+7. **Perangkat lain bisa stuck di "Gagal sinkron"** bila rak terakhir dihapus di satu perangkat. Penjagaan `server kosong` di `pull()` menolak data kosong dari server.
