@@ -1,6 +1,6 @@
 /* Service worker Warehouse Maps: aplikasi bisa dibuka tanpa internet.
    Naikkan VERSION setiap kali file aplikasi diubah agar cache diperbarui. */
-var VERSION = 'v16';
+var VERSION = 'v18';
 var CACHE = 'warehouse-maps-' + VERSION;
 var SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 

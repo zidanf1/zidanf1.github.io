@@ -60,6 +60,20 @@ Naikkan `VERSION` di `sw.js` setiap kali file aplikasi diubah agar cache di pera
 
 ## Riwayat perubahan
 
+### 2026-12-20 - Service worker v18
+
+**Diubah: lotcode kosong tidak ditulis `-` di pesan WhatsApp**
+
+- Rak tanpa lotcode ditulis hanya IDRak-nya, contoh `B1-1`. Lotcode dan Qty yang kosong sama-sama dibiarkan kosong, tanpa `-` dan tanpa pemisah di ujung.
+- `sw.js`: `VERSION` dinaikkan dari `v17` ke `v18`.
+
+### 2026-12-20 - Service worker v17
+
+**Diubah: pemisah titik tengah di pesan WhatsApp**
+
+- Kolom IDRAK, LOTCODE, QTY dipisah ` · ` (titik tengah), contoh `A1-10 · [500] J10T333 · 3`. Bila Qty kosong, pemisah di ujung tidak ditulis: `A1-2 · [500] J10T333`.
+- `sw.js`: `VERSION` dinaikkan dari `v16` ke `v17`.
+
 ### 2026-12-20 - Service worker v16
 
 **Diubah: pesan WhatsApp jadi teks biasa**

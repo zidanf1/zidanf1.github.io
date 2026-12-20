@@ -457,7 +457,7 @@ function waBuild(sorted) {
   sorted.forEach(function (o) { var g = groups[groups.length - 1]; if (!g || g.m !== o.m) { g = {m: o.m, rs: []}; groups.push(g); } g.rs.push(o.r); });
   groups.forEach(function (g) {
     out.push('', '*' + g.m + '*');
-    g.rs.forEach(function (r) { out.push([showId(r.id), r.lot || '-', r.qty || ''].join(' ').trim()); });   // teks biasa, Qty kosong dibiarkan kosong
+    g.rs.forEach(function (r) { out.push([showId(r.id), r.lot, r.qty].filter(Boolean).join(' · ')); });   // teks biasa dipisah titik tengah, lotcode atau Qty kosong dibiarkan kosong
   });
   return out.join('\n');
 }
