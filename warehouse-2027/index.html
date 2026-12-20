@@ -95,6 +95,7 @@ tr.g th,tr.g td{border-top:3px solid var(--mr)}
 .thm.on{border-color:var(--ac);background:var(--tint)}
 .sethd{margin:12px 0 2px;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mu)}
 .shopt b{font-size:16px;font-weight:800}.shopt span{font-size:13px;color:var(--mu)}
+.shwa{display:flex;align-items:center;gap:8px;width:100%;padding:8px 16px}.shwa b{flex:1;font-size:16px;font-weight:800}.shwa button{height:40px;min-width:84px;padding:0 16px;font-weight:700}
 .hday{font-size:12px;font-weight:800;color:var(--mu);margin-top:6px}
 .hi{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
 .ht{color:var(--mu);font-size:13px;min-width:44px}.hi p{font-size:13px;color:var(--mu);word-break:break-word}
@@ -435,43 +436,50 @@ function download(blob, name) {
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
 }
 
-/* FORMAT WHATSAPP: tabel rata (huruf monospace) dengan model dan style di baris kedua. Ubah susunan pesan di fungsi ini.
-   Lebar kolom menyesuaikan isi (biasanya 25 karakter) supaya tidak dipotong WhatsApp di layar HP. */
+/* FORMAT WHATSAPP: dikelompokkan per MODEL atau per STYLE (dua tombol di Pengaturan). Di bawah tiap kelompok baris IDRAK, LOTCODE, QTY diurutkan per lotcode.
+   Tiap kelompok model berisi blok kode (huruf monospace) agar kolom rata. Ubah susunan pesan di fungsi ini. */
 var WA_MAX = 8000;   // batas panjang teks setelah di-encode agar link wa.me tidak kepanjangan
+var WA_NONE = {model: 'TANPA MODEL', style: 'TANPA STYLE'};
 function fit(s, n) { s = String(s); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
 function visibleList() { return Array.prototype.map.call(document.querySelectorAll('#tb tr[data-i]'), function (t) { return {r: rows[+t.dataset.i], g: t.classList.contains('g')}; }); }
-function waBuild(list, withMS) {
-  var st = stamp(), iw = 5, lw = 7, qw = 3;
-  list.forEach(function (o) {
-    iw = Math.max(iw, Math.min(10, showId(o.r.id).length));
-    lw = Math.max(lw, Math.min(18, (o.r.lot || '-').length));
-    qw = Math.max(qw, (o.r.qty || '-').length);   // Qty tidak pernah dipotong, supaya angkanya tidak berubah
+function waKey(r, by) { var l = r.lot ? lotOf(r.lot) : null, m = l && l[by] && l[by] !== '-' ? l[by] : ''; return m || WA_NONE[by]; }
+/* Urutan: model (atau style) A-Z, kelompok TANPA ... paling bawah, lalu lotcode, lalu IDRak. */
+function waSort(list, by) {
+  var cmp = function (a, b) { return String(a).localeCompare(String(b), 'id', {numeric: true, sensitivity: 'base'}); };
+  return list.map(function (o) { return {r: o.r, m: waKey(o.r, by)}; }).sort(function (a, b) {
+    var none = WA_NONE[by];
+    if (a.m !== b.m) return a.m === none ? 1 : b.m === none ? -1 : cmp(a.m, b.m);
+    return cmp(a.r.lot || '\uffff', b.r.lot || '\uffff') || cmp(showId(a.r.id), showId(b.r.id));
   });
-  var W = iw + 2 + lw + 2 + qw, out = ['IDRAK'.padEnd(iw) + '  ' + 'LOTCODE'.padEnd(lw) + '  ' + 'QTY'.padStart(qw)];
-  list.forEach(function (o, n) {
-    var r = o.r, lot = r.lot ? fit(r.lot, lw) : '-', q = r.qty || '-';
-    if (n && o.g) out.push('');   // baris kosong di antara kelompok rak, sama seperti di tabel
-    out.push(fit(showId(r.id), iw).padEnd(iw) + '  ' + lot.padEnd(lw) + '  ' + q.padStart(qw));
-    if (withMS && r.lot) {
-      var l = lotOf(r.lot), ms = l ? [l.model, l.style].filter(function (x) { return x && x !== '-'; }).join(' · ') : '';
-      if (ms) out.push(' '.repeat(iw + 2) + fit(ms, W - iw - 2));
-    }
-  });
-  return '*WAREHOUSE MAPS*\n' + st.tgl + ' · ' + st.hm + '\n\n```\n' + out.join('\n') + '\n```';
 }
-function waMessage() {
-  var list = visibleList(), enc = function (t) { return encodeURIComponent(t).length; }, t = waBuild(list, true), note = '';
-  if (enc(t) > WA_MAX) { t = waBuild(list, false); note = 'Data banyak: model dan style tidak ikut agar pesan muat'; }
+function waBuild(sorted) {
+  var st = stamp(), out = ['*WAREHOUSE MAPS*', st.tgl + ' · ' + st.hm], groups = [];
+  sorted.forEach(function (o) { var g = groups[groups.length - 1]; if (!g || g.m !== o.m) { g = {m: o.m, rs: []}; groups.push(g); } g.rs.push(o.r); });
+  groups.forEach(function (g) {
+    var iw = 5, lw = 7, qw = 3;
+    g.rs.forEach(function (r) {
+      iw = Math.max(iw, Math.min(10, showId(r.id).length));
+      lw = Math.max(lw, Math.min(18, (r.lot || '-').length));
+      qw = Math.max(qw, (r.qty || '-').length);   // Qty tidak pernah dipotong, supaya angkanya tidak berubah
+    });
+    out.push('', '*' + g.m + '*', '```');
+    g.rs.forEach(function (r) { out.push(fit(showId(r.id), iw).padEnd(iw) + '  ' + (r.lot ? fit(r.lot, lw) : '-').padEnd(lw) + '  ' + (r.qty || '-').padStart(qw)); });
+    out.push('```');
+  });
+  return out.join('\n');
+}
+function waMessage(by) {
+  var sorted = waSort(visibleList(), by), enc = function (t) { return encodeURIComponent(t).length; }, t = waBuild(sorted), note = '';
   if (enc(t) > WA_MAX) {
-    var mk = function (k) { return waBuild(list.slice(0, k), false) + '\n_…dan ' + (list.length - k) + ' baris lain tidak muat_'; }, lo = 1, hi = list.length - 1;
+    var mk = function (k) { return waBuild(sorted.slice(0, k)) + '\n_…dan ' + (sorted.length - k) + ' baris lain tidak muat_'; }, lo = 1, hi = sorted.length - 1;
     while (lo < hi) { var mid = Math.ceil((lo + hi) / 2); if (enc(mk(mid)) <= WA_MAX) lo = mid; else hi = mid - 1; }
-    t = mk(lo); note = 'Data terlalu banyak: ' + (list.length - lo) + ' baris tidak ikut. Pakai Ekspor JSON atau Screenshot.';
+    t = mk(lo); note = 'Data terlalu banyak: ' + (sorted.length - lo) + ' baris tidak ikut. Pakai Ekspor JSON atau Screenshot.';
   }
   return {text: t, note: note};
 }
-function shareWA() {
+function shareWA(by) {
   if (!visibleRows().length) { toast('Tidak ada data'); return; }
-  var m = waMessage();
+  var m = waMessage(by);
   window.open('https://wa.me/?text=' + encodeURIComponent(m.text), '_blank', 'noopener');
   if (m.note) toast(m.note);
 }
@@ -538,7 +546,7 @@ $('#shareBtn').onclick = $('#shareBtn2').onclick = function () {
   w.innerHTML = '<div class="scrim" data-sh="x"></div><section class="sheet" role="dialog" aria-modal="true" aria-label="Pengaturan">' +
     '<div class="grip"></div><h2 style="font-size:18px">Pengaturan</h2><p class="sethd">Tema</p><div class="thms" role="radiogroup" aria-label="Tema">' +
     THEMES.map(function (t) { return '<button class="thm' + (t.id === ui.theme ? ' on' : '') + '" role="radio" aria-checked="' + (t.id === ui.theme) + '" data-th="' + t.id + '"><i style="background:' + t.c + '"></i>' + t.name + '</button>'; }).join('') + '</div><p class="sethd">Bagikan data</p>' +
-    '<button class="shopt" data-sh="wa"><b>WhatsApp</b><span>Kirim ringkasan teks lewat WhatsApp</span></button>' +
+    '<div class="shwa"><b>WhatsApp</b><button data-sh="wa-model">Model</button><button data-sh="wa-style">Style</button></div>' +
     '<button class="shopt" data-sh="json"><b>Ekspor data JSON</b><span>Unduh semua data rak dan lotcode</span></button>' +
     '<button class="shopt" data-sh="png"><b>Screenshot data</b><span>Unduh tabel yang tampil sebagai gambar</span></button>' +
     '<p class="sethd">Sinkronisasi</p><button class="shopt" data-sh="sync"><b>Supabase</b><span>' + esc((syncOn() ? 'Tersambung · ' + CFG.url.replace('https://', '') : 'Belum tersambung') + (CFG.user ? ' · ' + CFG.user : '')) + '</span></button>' +
@@ -555,7 +563,7 @@ $('#shareBtn').onclick = $('#shareBtn2').onclick = function () {
     }
     var b = e.target.closest('[data-sh]'); if (!b) return;
     var a = b.dataset.sh; closeShare();
-    if (a === 'wa') shareWA(); else if (a === 'json') exportJSON(); else if (a === 'png') screenshot(); else if (a === 'hist') showHist(); else if (a === 'install') installApp(); else if (a === 'sync') openSync();
+    if (a === 'wa-model') shareWA('model'); else if (a === 'wa-style') shareWA('style'); else if (a === 'json') exportJSON(); else if (a === 'png') screenshot(); else if (a === 'hist') showHist(); else if (a === 'install') installApp(); else if (a === 'sync') openSync();
   };
 };
 

@@ -24,7 +24,7 @@ Bisa dibuka tanpa internet dan, kalau diaktifkan, disinkronkan ke Supabase.
 - **Tema warna** di Pengaturan: Marun (bawaan), Biru, Hijau, Ungu, dan Gelap. Pilihan diingat di perangkat dan berlaku juga pada screenshot data.
 - **Bar atas dan header tabel menempel** saat halaman digulir. Header besar tetap seperti semula di posisi atas. Begitu tergulung keluar, muncul bar ringkas (logo, judul, tombol Pengaturan), dan header tabel (IDRak, Model, Lotcode, Qty) menempel tepat di bawahnya.
 - **Rak kosong disembunyikan** dari tabel secara bawaan. Di bawah kolom cari tertulis jumlah yang disembunyikan, dengan tombol **Tampilkan** / **Sembunyikan kosong** (pilihan diingat). Pencarian tetap menemukan rak kosong. Ringkasan, Ekspor JSON, dan data tersimpan tidak terpengaruh. Pesan WhatsApp dan screenshot mengikuti baris yang tampil.
-- Pesan WhatsApp berbentuk **tabel rata** (IDRAK, LOTCODE, QTY) dengan model dan style di baris kedua tiap rak. Isinya mengikuti baris yang sedang tampil.
+- Pesan WhatsApp punya **dua tombol dalam satu baris** di Pengaturan: **Model** atau **Style** (A-Z). Di bawah tiap kelompok berisi baris IDRAK, LOTCODE, QTY yang diurutkan per lotcode. Isinya mengikuti baris yang sedang tampil.
 - **Pengaturan > Sinkronisasi**: URL Supabase, Key, dan User (nama bebas, dicatat di Riwayat) diisi langsung dari aplikasi, tanpa mengedit file. Ada Tes koneksi, Simpan, dan Putuskan.
 - Tombol roda gigi di header membuka **Pengaturan**: bagikan data (WhatsApp, JSON, screenshot), riwayat 30 hari, pasang aplikasi, dan keluar.
 - Kalimat di bawah judul berganti acak setiap aplikasi dibuka (daftar `TAGS` di `index.html`).
@@ -59,6 +59,41 @@ Naikkan `VERSION` di `sw.js` setiap kali file aplikasi diubah agar cache di pera
 ---
 
 ## Riwayat perubahan
+
+### 2026-12-20 - Service worker v15
+
+**Diubah: menu WhatsApp jadi satu baris dengan dua tombol**
+
+- Di Pengaturan, WhatsApp kini satu baris: label **WhatsApp** dengan tombol **Model** dan **Style** di sebelahnya. Sebelumnya dua tombol terpisah yang masing-masing dua baris.
+- CSS baru `.shwa`. Isi pesan tidak berubah.
+- `sw.js`: `VERSION` dinaikkan dari `v14` ke `v15`.
+
+### 2026-12-20 - Service worker v14
+
+**Diubah: dua pilihan kelompok pesan WhatsApp (model atau style)**
+
+- Pengaturan kini punya dua tombol: **WhatsApp · per model** dan **WhatsApp · per style**. Susunan pesan sama, hanya kunci pengelompokannya yang berbeda. Rak tanpa lot atau tanpa nilai itu masuk `TANPA MODEL` atau `TANPA STYLE` di paling bawah.
+- Fungsi `waKey`, `waSort`, `waMessage`, dan `shareWA` menerima parameter `by` (`'model'` atau `'style'`).
+- `sw.js`: `VERSION` dinaikkan dari `v13` ke `v14`.
+
+### 2026-12-20 - Service worker v13
+
+**Diubah: format pesan WhatsApp dikelompokkan per model**
+
+- Pesan di bawah judul `*WAREHOUSE MAPS*` dan tanggal serta jam kini dikelompokkan per model (huruf tebal, urut A-Z). Di bawah tiap model ada blok kode berisi IDRAK, LOTCODE, QTY, diurutkan per lotcode lalu IDRak (urutan angka alami, jadi `A1-2` sebelum `A1-10`):
+  ```
+  *AJ1 LOW*
+  A2-1   J10T444    7
+
+  *AJ1 MID*
+  A1-1   [500] J10T333   12
+  A1-2   [500] J10T333    4
+  A1-10  [500] J10T333    3
+  ```
+- Rak tanpa lot atau tanpa model masuk kelompok `TANPA MODEL` di paling bawah. Qty kosong ditulis `-`.
+- Style tidak lagi ikut di pesan. Tidak ada baris total.
+- Batas 8000 karakter (`WA_MAX`) tetap berlaku. Bila lebih, baris dari urutan paling akhir dipotong dan pesan diakhiri `…dan N baris lain tidak muat`. Tahap membuang model dan style dihapus karena sudah tidak ada.
+- `sw.js`: `VERSION` dinaikkan dari `v12` ke `v13`.
 
 ### 2026-12-20 - Service worker v12
 
