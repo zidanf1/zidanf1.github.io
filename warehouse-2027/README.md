@@ -20,7 +20,12 @@ Bisa dibuka tanpa internet dan, kalau diaktifkan, disinkronkan ke Supabase.
 - Form Lotcode baru: Lotcode, Model, dan Style wajib diisi (SPK opsional). Model dan Style punya saran berupa teks biru dipisah ` - `.
 - Tambah, ubah, kosongkan, dan hapus rak.
 - Daftar lotcode (dengan awalan SPK opsional), lengkap dengan model dan style.
+- **Ketuk lot di Ringkasan** untuk mengirimnya ke kolom pencarian: tabel tersaring ke lot itu dan halaman bergulir ke kolom pencarian. Ketuk lagi untuk mengosongkan pencarian. Baris di tabel tidak disorot.
+- **Tema warna** di Pengaturan: Marun (bawaan), Biru, Hijau, Ungu, dan Gelap. Pilihan diingat di perangkat dan berlaku juga pada screenshot data.
+- **Bar atas dan header tabel menempel** saat halaman digulir. Header besar tetap seperti semula di posisi atas. Begitu tergulung keluar, muncul bar ringkas (logo, judul, tombol Pengaturan), dan header tabel (IDRak, Model, Lotcode, Qty) menempel tepat di bawahnya.
+- **Rak kosong disembunyikan** dari tabel secara bawaan. Di bawah kolom cari tertulis jumlah yang disembunyikan, dengan tombol **Tampilkan** / **Sembunyikan kosong** (pilihan diingat). Pencarian tetap menemukan rak kosong. Ringkasan, Ekspor JSON, dan data tersimpan tidak terpengaruh. Pesan WhatsApp dan screenshot mengikuti baris yang tampil.
 - Pesan WhatsApp berbentuk **tabel rata** (IDRAK, LOTCODE, QTY) dengan model dan style di baris kedua tiap rak. Isinya mengikuti baris yang sedang tampil.
+- **Pengaturan > Sinkronisasi**: URL Supabase, Key, dan User (nama bebas, dicatat di Riwayat) diisi langsung dari aplikasi, tanpa mengedit file. Ada Tes koneksi, Simpan, dan Putuskan.
 - Tombol roda gigi di header membuka **Pengaturan**: bagikan data (WhatsApp, JSON, screenshot), riwayat 30 hari, pasang aplikasi, dan keluar.
 - Kalimat di bawah judul berganti acak setiap aplikasi dibuka (daftar `TAGS` di `index.html`).
 - Cari, urutkan, dan ringkasan per lotcode.
@@ -30,11 +35,13 @@ Bisa dibuka tanpa internet dan, kalau diaktifkan, disinkronkan ke Supabase.
 
 ## Mengaktifkan sinkronisasi Supabase (opsional)
 
-1. Jalankan `supabase-schema.sql` di Supabase (SQL Editor > New query > Run).
-2. Isi `SUPABASE_URL` di bagian atas script `index.html`.
-3. Buka aplikasi dan masukkan kunci akses (anon key) di layar masuk. Kunci diingat di perangkat.
+1. Jalankan `supabase-schema.sql` di Supabase (SQL Editor > New query > Run). Aman dijalankan berulang, dan **wajib dijalankan ulang** bila Anda memperbarui dari versi lama, karena tabel `history` mendapat kolom `pengguna`.
+2. Buka aplikasi, ketuk roda gigi di header, lalu **Sinkronisasi > Supabase**.
+3. Isi **URL Supabase** (contoh `https://abcd1234.supabase.co`), **Key** (key `anon` atau `publishable` dari Project Settings > API), dan **User** (nama bebas). Ketuk **Tes koneksi**, lalu **Simpan**.
 
-Catatan keamanan: siapa pun yang tahu kunci bisa membaca dan menulis data. Bagikan hanya ke orang yang berhak.
+Isian disimpan di perangkat (`localStorage`, kunci `warehouse-maps-v2-cfg`). Tiap perangkat mengisi sendiri, karena pengaturan ini tidak ikut tersinkron. Mengosongkan URL dan Key lalu Simpan hanya menyimpan nama User. **Putuskan** menghapus URL dan Key (User tetap), dan data di perangkat tidak terhapus.
+
+Catatan keamanan: siapa pun yang tahu URL dan key bisa membaca dan menulis data. Bagikan hanya ke orang yang berhak. Aplikasi menolak key `service_role` dan `sb_secret_...`.
 
 ## Keamanan input
 
@@ -52,6 +59,70 @@ Naikkan `VERSION` di `sw.js` setiap kali file aplikasi diubah agar cache di pera
 ---
 
 ## Riwayat perubahan
+
+### 2026-12-20 - Service worker v12
+
+**Diubah: pengaturan Supabase pindah ke Pengaturan, layar masuk dihapus**
+
+- **Layar masuk dihapus.** Tidak ada lagi halaman "Kunci akses" yang menutup aplikasi. Konstanta `SUPABASE_URL` di kode juga dihapus, jadi mengaktifkan sinkronisasi tidak perlu mengedit file.
+- **Pengaturan > Sinkronisasi** berisi tiga isian:
+  - **URL Supabase**: harus `https://xxxx.supabase.co` (atau `.supabase.in`). `http://`, jalur tambahan, dan alamat non-Supabase ditolak, karena key dikirim ke alamat ini. Akhiran `/` dan `/rest/v1` dibuang otomatis.
+  - **Key**: key `anon` atau `publishable`. Key `sb_secret_...` dan JWT berperan `service_role` ditolak karena berhak penuh atas database. Ada tombol Lihat/Sembunyi.
+  - **User (bebas)**: nama apa saja (maks. 40 karakter). Dicatat pada setiap entri Riwayat dan tampil sebagai "· oleh Nama". Bisa disimpan walau tidak menyambung ke Supabase.
+- **Tes koneksi** memeriksa tabel `racks`, `lots`, dan `history` (termasuk kolom `pengguna`) dan memberi pesan jelas: berhasil, jaringan putus, key ditolak, tabel belum dibuat, atau kolom belum ada.
+- **Simpan** menguji koneksi dulu dan hanya menyimpan bila lolos. Saat tersambung pertama kali, semua data lokal dikirim ke server. Bila alamat diganti ke proyek lain, muncul peringatan dan perlu ketukan kedua. Data lokal lalu digabung ke proyek baru.
+- **Putuskan** butuh dua ketukan. URL dan Key dihapus, User tetap, dan data lokal utuh.
+- **Key ditolak saat berjalan:** status berubah menjadi "Key ditolak · ketuk untuk memperbaiki" dan sinkronisasi berhenti (tidak mengulang permintaan terus-menerus). Mengetuk status membuka lembar Sinkronisasi. Mengetuk status "Lokal saja" juga membukanya.
+- Tombol **Keluar** di Pengaturan dihapus (diganti Putuskan).
+- **Riwayat:** entri baru memuat nama User. Kolom baru `history.pengguna` (maks. 40 karakter) ditambahkan di `supabase-schema.sql` beserta constraint `history_user_chk`. Kolom hanya dikirim bila User terisi.
+- **Yang perlu Anda lakukan:** jalankan ulang `supabase-schema.sql` di Supabase. Tanpa kolom `pengguna`, Tes koneksi dan Simpan akan menolak dengan pesan yang menyebut hal itu.
+- `sw.js`: `VERSION` dinaikkan dari `v11` ke `v12`.
+
+**Catatan:** versi artifact punya penanda `ARTIFACT = true`. Di sana lembar Sinkronisasi tampil, tetapi tes dan sinkronisasi tidak berfungsi karena halaman hosted tidak boleh menghubungi server lain. Pada paket zip penanda ini `false`.
+
+### 2026-12-19 - Service worker v11
+
+**Diubah: ketuk lot di Ringkasan**
+
+- Mengetuk sebuah lot di Ringkasan kini **mengisi kolom pencarian** dengan lotcode itu, sehingga tabel tersaring ke lot tersebut. Sebelumnya lot itu hanya menyorot tombol IDRak yang memakainya.
+- Halaman bergulir mulus ke kolom pencarian, tepat di bawah bar atas (`scroll-margin-top` mengikuti `--stick`). Kolom pencarian tidak diberi fokus, jadi keyboard HP tidak langsung terbuka.
+- Mengetuk lot yang sama lagi mengosongkan pencarian. Mengetuk lot lain mengganti isinya. Lot berstatus "Belum di rak" juga bisa diketuk. Menghapus lot yang sedang dicari ikut membersihkan pencarian.
+- **Penyorotan dihapus.** Tombol IDRak di tabel tidak lagi diberi warna, dan status `ui.hl` beserta gaya `.rb.hl` dibuang. Baris lot di Ringkasan tetap bertanda aktif selama lotnya sedang menjadi isi pencarian, sebagai penanda filter.
+- Karena memakai pencarian biasa, rak kosong yang disembunyikan tidak terpengaruh (pencarian memang mengabaikan sembunyikan), dan teks yang cocok sebagian (misalnya `J10T3` juga cocok dengan `J10T33`) ikut tampil.
+- `sw.js`: `VERSION` dinaikkan dari `v10` ke `v11`.
+
+### 2026-12-19 - Service worker v10
+
+**Ditambah: pilihan tema di Pengaturan**
+
+- Menu **Pengaturan** punya bagian **Tema** dengan lima pilihan: **Marun** (bawaan, tampilan semula), **Biru**, **Hijau**, **Ungu**, dan **Gelap**. Tema berganti seketika saat dipilih dan menu tetap terbuka supaya hasilnya terlihat.
+- Pilihan disimpan di perangkat (`localStorage`, kunci `warehouse-maps-v2-ui`, bersama pilihan sembunyikan rak kosong) dan diterapkan sebelum halaman digambar, sehingga tidak ada kedip warna bawaan saat dibuka. Warna bilah status browser (`theme-color`) ikut berganti.
+- **Cara kerja:** warna yang tadinya tertanam di CSS diganti variabel (`--bg`, `--card`, `--ink`, `--mu`, `--line`, `--btn`, `--tint`, `--ac`, dan lainnya). Tema lain hanya menimpa variabel lewat atribut `data-theme` di `<html>`. Menambah tema baru cukup menambah satu blok `html[data-theme=...]` di CSS dan satu entri di `THEMES`.
+- **Tema Gelap** memakai latar gelap, teks terang, tautan biru muda, dan teks aksen merah muda agar tetap terbaca. Kontrol bawaan browser (gulir, kolom isian) ikut gelap lewat `color-scheme: dark`.
+- **Screenshot data** kini memakai warna tema yang aktif (sebelumnya selalu marun dan putih).
+- `sw.js`: `VERSION` dinaikkan dari `v9` ke `v10`.
+
+### 2026-12-19 - Service worker v9
+
+**Ditambah: bar atas dan header tabel menempel saat digulir**
+
+- **Bar atas ringkas** (logo kecil, judul "Warehouse", tombol Pengaturan) muncul menempel di paling atas begitu header besar tergulung keluar layar, dan hilang lagi saat kembali ke atas. Muncul dengan geseran halus dan memakai area aman layar HP (`env(safe-area-inset-top)`).
+- **Header tabel** (IDRak, Model, Lotcode, Qty) menempel tepat di bawah bar atas (`position: sticky`, jarak diatur variabel CSS `--stick`).
+- **Kenapa bar ringkas, bukan header besar yang menempel:** kartu Ringkasan sengaja menumpang di atas bagian bawah header (margin negatif). Kalau seluruh header dibuat sticky, kartu itu bertabrakan dengannya, dan header setinggi sekitar 105px akan memakan layar HP. Header asli tidak diubah sama sekali.
+- **Perubahan pendukung:** pembungkus tabel `.tw` tidak lagi memakai `overflow-x: auto`, karena pembungkus ber-overflow membuat `sticky` gagal. Sebagai gantinya teks panjang di sel tabel membungkus ke baris berikutnya (`overflow-wrap: anywhere`). Menu urut tetap tampil di atas header tabel (z-index diatur).
+- `sw.js`: `VERSION` dinaikkan dari `v8` ke `v9`.
+
+### 2026-12-19 - Service worker v8
+
+**Ditambah: sembunyikan rak berstatus kosong**
+
+- Rak tanpa lotcode (status "kosong") kini disembunyikan dari tabel secara bawaan.
+- Di bawah kolom cari tertulis `N baris · M kosong disembunyikan`, dengan tombol biru **Tampilkan**. Setelah ditampilkan, tombolnya menjadi **Sembunyikan kosong**. Pilihan ini disimpan di perangkat (`localStorage`, kunci `warehouse-maps-v2-ui`) dan tetap berlaku setelah aplikasi dibuka ulang.
+- **Pencarian mengabaikan sembunyikan**, jadi rak kosong tetap bisa ditemukan lewat ID-nya (contoh: mengetik `B2` menemukan `B2-3`).
+- Bila rak yang baru disimpan atau dikosongkan langsung tersembunyi, muncul pesan "Rak … kosong dan disembunyikan" supaya tidak terkesan hilang. Bila semua rak kosong, tabel menulis "Semua rak kosong disembunyikan".
+- **Yang ikut tersembunyi:** pesan WhatsApp dan screenshot data, karena keduanya memakai baris yang tampil. **Yang tidak terpengaruh:** Ringkasan (hitungan "kosong" tetap lengkap), Ekspor JSON, dan semua data tersimpan.
+- Perbaikan tampilan kecil: label sinkronisasi ("Lokal saja") tidak lagi terpecah jadi dua baris.
+- `sw.js`: `VERSION` dinaikkan dari `v7` ke `v8`.
 
 ### 2026-12-19 - Service worker v7
 
