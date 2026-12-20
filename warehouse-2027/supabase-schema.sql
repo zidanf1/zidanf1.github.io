@@ -20,12 +20,8 @@ create table if not exists history (
   uid    text primary key,
   ts     timestamptz not null default now(),
   action text not null,
-  detail text not null default '',
-  pengguna text not null default ''
+  detail text not null default ''
 );
-
--- Untuk tabel history yang sudah dibuat sebelumnya: tambah kolom nama pengguna (aman dijalankan berulang).
-alter table history add column if not exists pengguna text not null default '';
 
 create index if not exists history_ts_idx on history (ts);
 
@@ -80,11 +76,5 @@ do $$ begin
     uid ~ '^[A-Za-z0-9_-]{1,64}$'
     and char_length(action) <= 60 and char_length(detail) <= 500
     and (action || detail) !~ '[[:cntrl:]]'
-  ) not valid;
-exception when duplicate_object then null; end $$;
-
-do $$ begin
-  alter table history add constraint history_user_chk check (
-    char_length(pengguna) <= 40 and pengguna !~ '[[:cntrl:]]'
   ) not valid;
 exception when duplicate_object then null; end $$;
