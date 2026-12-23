@@ -30,7 +30,7 @@ Bisa dibuka tanpa internet dan, kalau diaktifkan, disinkronkan ke Supabase.
 - Kalimat di bawah judul berganti acak setiap aplikasi dibuka (daftar `TAGS` di `index.html`).
 - Cari, urutkan, dan ringkasan per lotcode.
 - Riwayat perubahan 30 hari.
-- Bagikan lewat WhatsApp, ekspor JSON, atau screenshot tabel (PNG).
+- Bagikan lewat WhatsApp atau screenshot tabel (PNG).
 - Data tersimpan di `localStorage` perangkat. Sinkronisasi Supabase bersifat opsional.
 
 ## Mengaktifkan sinkronisasi Supabase (opsional)
@@ -59,6 +59,54 @@ Naikkan `VERSION` di `sw.js` setiap kali file aplikasi diubah agar cache di pera
 ---
 
 ## Riwayat perubahan
+
+### 2026-12-20 - Service worker v24
+
+**Dihapus: Ekspor dan Impor JSON. Ditambah: `database.html`**
+
+- Fungsi `exportJSON`, `importJSON`, `applyImport`, baris tombol JSON di Pengaturan, dan penanganannya dihapus dari `index.html`. Catatan v23 di bawah (Impor JSON) sudah tidak berlaku.
+- File baru **`database.html`**: alat kelola data (CRUD) berdiri sendiri, satu file. Dua tab, **Rak** (IDRak, lotcode, qty) dan **Lotcode** (model, style): tambah, ubah, hapus, hapus massal (centang), cari, urutkan lewat judul kolom, dan reset data. Validasi: IDRak wajib dan unik, lotcode rak harus sudah ada, Qty dikosongkan bila rak tanpa lotcode, lotcode unik dan tidak bisa diganti saat ubah. Menghapus lotcode mengosongkan rak yang memakainya (ada peringatan jumlahnya).
+- **Masih memakai data contoh** dan menyimpan di `localStorage` browser dengan kunci `wm-database-contoh`. Belum terhubung ke aplikasi maupun Supabase. `database.html` tidak masuk daftar cache `sw.js`.
+- `sw.js` dan `APP_VERSION`: `v23` menjadi `v24`.
+
+### 2026-12-20 - Service worker v23
+
+**Ditambah: Impor JSON, dan Ekspor/Impor jadi satu baris dua tombol**
+
+- Di Pengaturan, baris **JSON** kini punya dua tombol: **Ekspor** dan **Impor**, bentuknya sama dengan baris WhatsApp.
+- **Impor** membaca file hasil Ekspor (maks 5 MB) dan **menggabungkan**, tidak menghapus data yang ada. Rak dicocokkan lewat `uid`, bila tidak ada lewat IDRak: rak yang cocok diperbarui lotcode dan Qty-nya, rak yang belum ada ditambahkan. Lotcode baru ditambahkan, model/style lotcode lama diperbarui bila berbeda. Riwayat di file tidak ikut diimpor.
+- Semua nilai dibersihkan dengan `clean()` dan dibatasi `LIM`. Hasil impor masuk antrean sinkronisasi Supabase seperti perubahan biasa, dan dicatat di Riwayat sebagai `Impor JSON` dengan ringkasan jumlahnya.
+- **Ekspor** kini menyertakan `uid` tiap rak supaya impor bisa mencocokkan rak dengan tepat. File ekspor lama (tanpa `uid`) tetap bisa diimpor.
+- `sw.js`: `VERSION` dinaikkan dari `v22` ke `v23`, `APP_VERSION` juga `v23`.
+
+### 2026-12-20 - Service worker v22
+
+**Ditambah: nomor versi di aplikasi**
+
+- Di bagian bawah Pengaturan (di atas tombol Batal) kini tertulis `Warehouse Maps · v22`.
+- Nomor ini dari konstanta `APP_VERSION` di `index.html`. **Setiap kali menaikkan `VERSION` di `sw.js`, naikkan juga `APP_VERSION` ke nomor yang sama.**
+- `sw.js`: `VERSION` dinaikkan dari `v21` ke `v22`.
+
+### 2026-12-20 - Service worker v21
+
+**Diubah: pemisah saran jadi titik tengah**
+
+- Pemisah antar lotcode di **Saran** (form Tambah baris) dan di daftar saran lainnya kini ` · ` (titik tengah), sebelumnya ` - `. Kelas `.sgs` tetap dipakai.
+- `sw.js`: `VERSION` dinaikkan dari `v20` ke `v21`.
+
+### 2026-12-20 - Service worker v20
+
+**Diubah: label rekomendasi lotcode jadi "Saran"**
+
+- Di form Tambah baris, label di atas daftar lotcode kini **Saran** (sebelumnya "Rekomendasi lotcode"), sehingga lebih hemat tempat di satu baris.
+- `sw.js`: `VERSION` dinaikkan dari `v19` ke `v20`.
+
+### 2026-12-20 - Service worker v19
+
+**Diubah: rekomendasi lotcode di form Tambah baris jadi satu baris, 3 lotcode**
+
+- Rekomendasi lotcode kini maksimal **3** (sebelumnya 4) dan tampil dalam **satu baris** bersama labelnya (`flex-wrap:nowrap`). Bila terlalu panjang untuk lebar layar, lotcode dipotong dengan `…` dan tidak turun ke baris berikutnya.
+- `sw.js`: `VERSION` dinaikkan dari `v18` ke `v19`.
 
 ### 2026-12-20 - Service worker v18
 

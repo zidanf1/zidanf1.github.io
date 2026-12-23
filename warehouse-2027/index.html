@@ -84,8 +84,10 @@ tr.g th,tr.g td{border-top:3px solid var(--mr)}
 .sgc:hover,.sgc:focus-visible{text-decoration:underline}
 .sgc.on{font-weight:800;text-decoration:underline}
 .none{padding:12px;font-size:13px;color:var(--mu)}
-.reco{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px}
-.reco .rl{font-size:12px;font-weight:500;color:var(--mu);width:100%}
+.reco{display:flex;flex-wrap:nowrap;align-items:center;gap:0 6px;overflow:hidden;white-space:nowrap}
+.reco .rl{font-size:12px;font-weight:500;color:var(--mu);flex:none}
+.reco .sgc{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}
+.reco .sgs{flex:none}
 .delbtn{background:none;border:2px solid var(--rd);color:var(--rd);width:100%}
 .confirm{background:var(--dbg);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;font-size:14px;font-weight:700}
 .shopt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:10px 16px;text-align:left;font-weight:500;color:var(--ink)}
@@ -93,6 +95,7 @@ tr.g th,tr.g td{border-top:3px solid var(--mr)}
 .thm{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:58px;padding:8px 6px;font-size:12px;font-weight:700;background:none;border:2px solid transparent;color:var(--ink)}
 .thm i{width:32px;height:32px;border-radius:50%;box-shadow:0 0 0 1px var(--inbd)}
 .thm.on{border-color:var(--ac);background:var(--tint)}
+.ver{margin:12px 0 8px;text-align:center;font-size:12px;font-weight:500;color:var(--mu)}
 .sethd{margin:12px 0 2px;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mu)}
 .shopt b{font-size:16px;font-weight:800}.shopt span{font-size:13px;color:var(--mu)}
 .shwa{display:flex;align-items:center;gap:8px;width:100%;padding:8px 16px}.shwa b{flex:1;font-size:16px;font-weight:800}.shwa button{height:40px;min-width:84px;padding:0 16px;font-weight:700}
@@ -476,12 +479,6 @@ function shareWA(by) {
   window.open('https://wa.me/?text=' + encodeURIComponent(m.text), '_blank', 'noopener');
   if (m.note) toast(m.note);
 }
-function exportJSON() {
-  var st = stamp();
-  var data = {exportedAt: new Date().toISOString(), rows: rows.map(function (r) { var l = lotOf(r.lot) || {}; return {idrak: r.id, lotcode: r.lot, model: l.model || '', style: l.style || '', qty: r.qty}; }), lots: lots, history: hist};
-  download(new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'}), 'warehouse-maps-' + st.ymd + '.json');
-  toast('File JSON diunduh');
-}
 function screenshot() {
   var trs = Array.prototype.slice.call(document.querySelectorAll('#tb tr[data-i]'));
   if (!trs.length) { toast('Tidak ada data'); return; }
@@ -532,6 +529,7 @@ function installApp() {
   if (!deferredPrompt) return;
   var p = deferredPrompt; deferredPrompt = null; p.prompt();
 }
+var APP_VERSION = 'v24';   // samakan dengan VERSION di sw.js setiap kali diubah
 function closeShare() { var s = $('#shareLayer'); if (s) s.remove(); }
 $('#shareBtn').onclick = $('#shareBtn2').onclick = function () {
   closeShare();
@@ -540,11 +538,11 @@ $('#shareBtn').onclick = $('#shareBtn2').onclick = function () {
     '<div class="grip"></div><h2 style="font-size:18px">Pengaturan</h2><p class="sethd">Tema</p><div class="thms" role="radiogroup" aria-label="Tema">' +
     THEMES.map(function (t) { return '<button class="thm' + (t.id === ui.theme ? ' on' : '') + '" role="radio" aria-checked="' + (t.id === ui.theme) + '" data-th="' + t.id + '"><i style="background:' + t.c + '"></i>' + t.name + '</button>'; }).join('') + '</div><p class="sethd">Bagikan data</p>' +
     '<div class="shwa"><b>WhatsApp</b><button data-sh="wa-model">Model</button><button data-sh="wa-style">Style</button></div>' +
-    '<button class="shopt" data-sh="json"><b>Ekspor data JSON</b><span>Unduh semua data rak dan lotcode</span></button>' +
     '<button class="shopt" data-sh="png"><b>Screenshot data</b><span>Unduh tabel yang tampil sebagai gambar</span></button>' +
     '<p class="sethd">Sinkronisasi</p><button class="shopt" data-sh="sync"><b>Supabase</b><span>' + esc((syncOn() ? 'Tersambung · ' + CFG.url.replace('https://', '') : 'Belum tersambung') + (CFG.user ? ' · ' + CFG.user : '')) + '</span></button>' +
     '<p class="sethd">Data</p><button class="shopt" data-sh="hist"><b>Riwayat 30 hari</b><span>Lihat perubahan data sebulan terakhir</span></button>' +
     (deferredPrompt ? '<p class="sethd">Aplikasi</p><button class="shopt" data-sh="install"><b>Pasang aplikasi</b><span>Pasang di desktop sebagai aplikasi sendiri</span></button>' : '') +
+    '<p class="ver">Warehouse Maps · ' + APP_VERSION + '</p>' +
     '<button style="height:50px" data-sh="x">Batal</button></section>';
   $('#app').appendChild(w);
   w.onclick = function (e) {
@@ -556,7 +554,7 @@ $('#shareBtn').onclick = $('#shareBtn2').onclick = function () {
     }
     var b = e.target.closest('[data-sh]'); if (!b) return;
     var a = b.dataset.sh; closeShare();
-    if (a === 'wa-model') shareWA('model'); else if (a === 'wa-style') shareWA('style'); else if (a === 'json') exportJSON(); else if (a === 'png') screenshot(); else if (a === 'hist') showHist(); else if (a === 'install') installApp(); else if (a === 'sync') openSync();
+    if (a === 'wa-model') shareWA('model'); else if (a === 'wa-style') shareWA('style'); else if (a === 'png') screenshot(); else if (a === 'hist') showHist(); else if (a === 'install') installApp(); else if (a === 'sync') openSync();
   };
 };
 
@@ -693,8 +691,8 @@ function upd() {
   $('#lotList').innerHTML = f.open === 'lot' ? '<div class="opts"><button class="opt" data-act="pickLot" data-v=""><b style="color:var(--mu)">— Kosong —</b><span>kosongkan lot</span></button>' +
     list.map(function (x) { return '<button class="opt" data-act="pickLot" data-v="' + esc(x.lot) + '"><b>' + esc(x.lot) + '</b><span>' + esc(x.model) + '</span></button>'; }).join('') +
     (list.length ? '' : '<p class="none">Lotcode tidak ditemukan</p>') + '</div>' : '';
-  var rc = reco(lq, lq).slice(0, 4);
-  $('#reco').innerHTML = f.open !== 'lot' && rc.length ? '<span class="rl">Rekomendasi lotcode</span>' + rc.map(function (x) { return '<button class="sgc" data-act="pickLot" data-v="' + esc(x.lot) + '">' + esc(x.lot) + '</button>'; }).join('<span class="sgs" aria-hidden="true">-</span>') : '';
+  var rc = reco(lq, lq).slice(0, 3);
+  $('#reco').innerHTML = f.open !== 'lot' && rc.length ? '<span class="rl">Saran</span>' + rc.map(function (x) { return '<button class="sgc" data-act="pickLot" data-v="' + esc(x.lot) + '">' + esc(x.lot) + '</button>'; }).join('<span class="sgs" aria-hidden="true">·</span>') : '';
   if (f.mode !== 'edit') $('#delArea').innerHTML = '';
   else if (f.confirm === 'clear') $('#delArea').innerHTML = '<div class="confirm"><p>Hapus isi rak ' + esc(showId(f.rid)) + '?</p><p style="font-weight:500;font-size:13px">Rak tetap ada, lotcode dan Qty dikosongkan.</p><div class="r"><button style="flex:1" data-act="noDel">Tidak</button><button style="flex:1;background:#b3261e;color:#fff" data-act="yesDel">Ya, hapus isi</button></div></div>';
   else if (f.confirm === 'rack') $('#delArea').innerHTML = '<div class="confirm"><p>Hapus rak ' + esc(showId(f.rid)) + '?</p><p style="font-weight:500;font-size:13px">Rak dihapus dari daftar beserta isinya.</p><div class="r"><button style="flex:1" data-act="noDel">Tidak</button><button style="flex:1;background:#b3261e;color:#fff" data-act="yesRack">Ya, hapus rak</button></div></div>';
@@ -764,7 +762,7 @@ function openLotForm(v) {
     return list.slice(0, 12).map(function (x) {
       var on = x.toLowerCase() === q;
       return '<button type="button" class="sgc' + (on ? ' on' : '') + (pri[x] ? ' pr' : '') + '" data-act="pick' + kind + '" data-v="' + esc(x) + '" aria-pressed="' + on + '"' + (pri[x] ? ' title="Pernah dipakai dengan model ini"' : '') + '>' + esc(x) + '</button>';
-    }).join('<span class="sgs" aria-hidden="true">-</span>');
+    }).join('<span class="sgs" aria-hidden="true">·</span>');
   }
   function showSug() { $('#mList').innerHTML = chipsHtml('m'); $('#sList').innerHTML = chipsHtml('s'); }
   w.oninput = function (e) {
