@@ -17,7 +17,7 @@ Bisa dibuka tanpa internet dan, kalau diaktifkan, disinkronkan ke Supabase.
 
 - Daftar rak A1-A10 dan B1-B10, masing-masing 8 subrak (A1-1 sampai B10-8). ID rak lain bisa ditambah sebagai rak baru.
 - IDRak wajib diisi di form Tambah baris, formatnya bebas, dan boleh duplikat. Qty boleh kosong, tetapi bila diisi harus angka bulat dan rak harus berlotcode. (Keputusan desain, jangan dianggap bug.) Baris lama tanpa ID tampil sebagai `(tanpa ID)`.
-- Form Lotcode baru: Lotcode, Model, dan Style wajib diisi (SPK opsional). Model dan Style punya saran berupa teks biru dipisah ` - `.
+- Form Lotcode baru: Lotcode, Model, dan Style wajib diisi (SPK opsional). Model dan Style punya saran berupa teks biru dipisah ` · ` (maksimal 3).
 - Tambah, ubah, kosongkan, dan hapus rak.
 - Daftar lotcode (dengan awalan SPK opsional), lengkap dengan model dan style.
 - **Ketuk lot di Ringkasan** untuk mengirimnya ke kolom pencarian: tabel tersaring ke lot itu dan halaman bergulir ke kolom pencarian. Ketuk lagi untuk mengosongkan pencarian. Baris di tabel tidak disorot.
@@ -59,6 +59,15 @@ Naikkan `VERSION` di `sw.js` setiap kali file aplikasi diubah agar cache di pera
 ---
 
 ## Riwayat perubahan
+
+### 2026-12-20 - Service worker v25
+
+**Diubah: saran lotcode, model, dan style maksimal 3**
+
+- Saran **Model** dan **Style** di form lotcode baru kini maksimal **3** (sebelumnya 12). Urutannya tetap: yang cocok dengan Model terpilih, lalu yang paling sering dipakai.
+- Saran **lotcode** di form Tambah baris sudah maksimal 3 sejak v19, tidak berubah.
+- Baris fitur di bagian atas README diperbarui (pemisah ` · `, maksimal 3).
+- `sw.js` dan `APP_VERSION`: `v24` menjadi `v25`.
 
 ### 2026-12-20 - Service worker v24
 

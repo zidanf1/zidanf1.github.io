@@ -529,7 +529,7 @@ function installApp() {
   if (!deferredPrompt) return;
   var p = deferredPrompt; deferredPrompt = null; p.prompt();
 }
-var APP_VERSION = 'v24';   // samakan dengan VERSION di sw.js setiap kali diubah
+var APP_VERSION = 'v25';   // samakan dengan VERSION di sw.js setiap kali diubah
 function closeShare() { var s = $('#shareLayer'); if (s) s.remove(); }
 $('#shareBtn').onclick = $('#shareBtn2').onclick = function () {
   closeShare();
@@ -759,7 +759,7 @@ function openLotForm(v) {
     });
     var list = Object.keys(cnt).filter(function (x) { return x.toLowerCase().indexOf(q) >= 0; });
     list.sort(function (a, b) { return (pri[b] || 0) - (pri[a] || 0) || cnt[b] - cnt[a] || a.localeCompare(b); });
-    return list.slice(0, 12).map(function (x) {
+    return list.slice(0, 3).map(function (x) {
       var on = x.toLowerCase() === q;
       return '<button type="button" class="sgc' + (on ? ' on' : '') + (pri[x] ? ' pr' : '') + '" data-act="pick' + kind + '" data-v="' + esc(x) + '" aria-pressed="' + on + '"' + (pri[x] ? ' title="Pernah dipakai dengan model ini"' : '') + '>' + esc(x) + '</button>';
     }).join('<span class="sgs" aria-hidden="true">·</span>');
