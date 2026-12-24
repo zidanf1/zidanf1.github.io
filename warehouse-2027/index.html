@@ -509,6 +509,46 @@ function screenshot() {
   });
   c.toBlob(function (b) { if (b) { download(b, 'warehouse-maps-' + st.ymd + '.png'); toast('Gambar diunduh'); } });
 }
+/* UNDUH PDF: PDF beberapa halaman (A4) dibuat langsung tanpa pustaka, memakai font bawaan Helvetica.
+   Isinya baris yang tampil di tabel: IDRak, Model, Lotcode, Qty. Header tabel diulang di tiap halaman. */
+function pdfDownload() {
+  var trs = Array.prototype.slice.call(document.querySelectorAll('#tb tr[data-i]'));
+  if (!trs.length) { toast('Tidak ada data'); return; }
+  var st = stamp(), PW = 595, PH = 842, M = 40, RH = 20, HH = 22, TW = PW - 2 * M;
+  var MAP = {8230: 133, 8211: 150, 8212: 151, 8216: 145, 8217: 146, 8220: 147, 8221: 148};
+  var enc = function (s) { return String(s).replace(/[\s\S]/g, function (ch) { var c = ch.charCodeAt(0); c = MAP[c] || c; if (c < 32 || c > 255) c = 63; return (c === 40 || c === 41 || c === 92 || c > 126) ? '\\' + ('00' + c.toString(8)).slice(-3) : String.fromCharCode(c); }); };
+  var fit = function (s, w, z) { var n = Math.floor(w / (z * 0.56)); s = String(s); return s.length > n ? s.slice(0, Math.max(1, n - 1)) + '…' : s; };
+  var tx = function (f, z, x, y, s, right, col) { if (right) x -= s.length * z * 0.556; return col + ' rg BT /F' + f + ' ' + z + ' Tf ' + x.toFixed(1) + ' ' + y.toFixed(1) + ' Td (' + enc(s) + ') Tj ET\n'; };
+  var rect = function (x, y, w, h, col) { return col + ' rg ' + x + ' ' + y.toFixed(1) + ' ' + w + ' ' + h + ' re f\n'; };
+  var INK = '0.09 0.13 0.17', MU = '0.45 0.5 0.56', HD = '0.12 0.3 0.52', ZB = '0.95 0.96 0.98', WH = '1 1 1';
+  var data = trs.map(function (t) { var td = t.children, emp = !!td[2].querySelector('.emp'); return {g: t.classList.contains('g'), id: td[0].textContent.trim(), md: td[1].textContent.trim(), lot: emp ? 'kosong' : td[2].textContent.trim(), emp: emp, qty: td[3].textContent.trim()}; });
+  var first = Math.floor((PH - M - 40 - HH - (M + 16)) / RH), rest = Math.floor((PH - M - HH - (M + 16)) / RH), chunks = [data.slice(0, first)];
+  for (var i = first; i < data.length; i += rest) chunks.push(data.slice(i, i + rest));
+  var N = chunks.length, objs = [null, '<< /Type /Catalog /Pages 2 0 R >>', null, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'], kids = [];
+  chunks.forEach(function (rs, p) {
+    var c = '', ty = PH - M;
+    if (!p) { c += tx(2, 18, M, PH - M - 14, 'Warehouse Maps', 0, INK) + tx(1, 10, PW - M, PH - M - 12, st.tgl + ' ' + st.hm, 1, MU); ty = PH - M - 40; }
+    c += rect(M, ty - HH, TW, HH, HD) + tx(2, 10, M + 8, ty - HH + 7, 'IDRak', 0, WH) + tx(2, 10, M + 110, ty - HH + 7, 'Model', 0, WH) + tx(2, 10, M + 280, ty - HH + 7, 'Lotcode', 0, WH) + tx(2, 10, PW - M - 8, ty - HH + 7, 'Qty', 1, WH);
+    rs.forEach(function (r, n) {
+      var y = ty - HH - (n + 1) * RH;
+      if (n % 2) c += rect(M, y, TW, RH, ZB);
+      if (r.g) c += rect(M, y + RH - 0.6, TW, 0.6, HD);
+      c += tx(2, 10, M + 8, y + 6, fit(r.id, 95, 10), 0, INK) + tx(1, 10, M + 110, y + 6, fit(r.md, 160, 10), 0, INK) + tx(1, 10, M + 280, y + 6, fit(r.lot, 170, 10), 0, r.emp ? MU : INK) + tx(1, 10, PW - M - 8, y + 6, r.qty, 1, INK);
+    });
+    c += tx(1, 8, M, M - 12, 'Warehouse Maps ' + st.tgl, 0, MU) + tx(1, 8, PW - M, M - 12, 'Halaman ' + (p + 1) + ' / ' + N, 1, MU);
+    var pid = 5 + 2 * p; kids.push(pid + ' 0 R');
+    objs[pid] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + PW + ' ' + PH + '] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ' + (pid + 1) + ' 0 R >>';
+    objs[pid + 1] = '<< /Length ' + c.length + ' >>\nstream\n' + c + 'endstream';
+  });
+  objs[2] = '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + N + ' >>';
+  var out = '%PDF-1.4\n', off = [];
+  for (var k = 1; k < objs.length; k++) { off[k] = out.length; out += k + ' 0 obj\n' + objs[k] + '\nendobj\n'; }
+  var xr = out.length; out += 'xref\n0 ' + objs.length + '\n0000000000 65535 f \n';
+  for (var j = 1; j < objs.length; j++) out += ('0000000000' + off[j]).slice(-10) + ' 00000 n \n';
+  out += 'trailer\n<< /Size ' + objs.length + ' /Root 1 0 R >>\nstartxref\n' + xr + '\n%%EOF';
+  var bytes = new Uint8Array(out.length); for (var b = 0; b < out.length; b++) bytes[b] = out.charCodeAt(b) & 255;
+  download(new Blob([bytes], {type: 'application/pdf'}), 'warehouse-maps-' + st.ymd + '.pdf'); toast('PDF diunduh');
+}
 function showHist() {
   var w = document.createElement('div'); w.id = 'histLayer';
   var day = '', body = '';
@@ -529,7 +569,7 @@ function installApp() {
   if (!deferredPrompt) return;
   var p = deferredPrompt; deferredPrompt = null; p.prompt();
 }
-var APP_VERSION = 'v25';   // samakan dengan VERSION di sw.js setiap kali diubah
+var APP_VERSION = 'v27';   // samakan dengan VERSION di sw.js setiap kali diubah
 function closeShare() { var s = $('#shareLayer'); if (s) s.remove(); }
 $('#shareBtn').onclick = $('#shareBtn2').onclick = function () {
   closeShare();
@@ -539,6 +579,7 @@ $('#shareBtn').onclick = $('#shareBtn2').onclick = function () {
     THEMES.map(function (t) { return '<button class="thm' + (t.id === ui.theme ? ' on' : '') + '" role="radio" aria-checked="' + (t.id === ui.theme) + '" data-th="' + t.id + '"><i style="background:' + t.c + '"></i>' + t.name + '</button>'; }).join('') + '</div><p class="sethd">Bagikan data</p>' +
     '<div class="shwa"><b>WhatsApp</b><button data-sh="wa-model">Model</button><button data-sh="wa-style">Style</button></div>' +
     '<button class="shopt" data-sh="png"><b>Screenshot data</b><span>Unduh tabel yang tampil sebagai gambar</span></button>' +
+    '<button class="shopt" data-sh="pdf"><b>Unduh PDF</b><span>Tabel yang tampil, beberapa halaman, tetap tajam</span></button>' +
     '<p class="sethd">Sinkronisasi</p><button class="shopt" data-sh="sync"><b>Supabase</b><span>' + esc((syncOn() ? 'Tersambung · ' + CFG.url.replace('https://', '') : 'Belum tersambung') + (CFG.user ? ' · ' + CFG.user : '')) + '</span></button>' +
     '<p class="sethd">Data</p><button class="shopt" data-sh="hist"><b>Riwayat 30 hari</b><span>Lihat perubahan data sebulan terakhir</span></button>' +
     (deferredPrompt ? '<p class="sethd">Aplikasi</p><button class="shopt" data-sh="install"><b>Pasang aplikasi</b><span>Pasang di desktop sebagai aplikasi sendiri</span></button>' : '') +
@@ -554,7 +595,7 @@ $('#shareBtn').onclick = $('#shareBtn2').onclick = function () {
     }
     var b = e.target.closest('[data-sh]'); if (!b) return;
     var a = b.dataset.sh; closeShare();
-    if (a === 'wa-model') shareWA('model'); else if (a === 'wa-style') shareWA('style'); else if (a === 'png') screenshot(); else if (a === 'hist') showHist(); else if (a === 'install') installApp(); else if (a === 'sync') openSync();
+    if (a === 'wa-model') shareWA('model'); else if (a === 'wa-style') shareWA('style'); else if (a === 'png') screenshot(); else if (a === 'pdf') pdfDownload(); else if (a === 'hist') showHist(); else if (a === 'install') installApp(); else if (a === 'sync') openSync();
   };
 };
 
@@ -670,10 +711,12 @@ function openForm(mode, idx) {
 }
 function closeForm() { $('#layer').innerHTML = ''; f = null; }
 
-function reco(q, cur) {
-  var used = rows.map(function (r) { return r.lot; });
+function reco(q, cur) {   // saran lotcode: yang paling baru dipakai di rak (waktu simpan rak terakhir) paling depan, yang belum pernah dipakai di belakang
+  var last = Object.create(null);
+  rows.forEach(function (r) { if (r.lot) { var t = Date.parse(r.ts) || 0; if (!(r.lot in last) || t > last[r.lot]) last[r.lot] = t; } });
+  var at = function (x) { return x.lot in last ? last[x.lot] : -1; };
   return lots.filter(function (x) { return x.lot.toLowerCase() !== cur && (!q || x.lot.toLowerCase().indexOf(q) >= 0); })
-    .sort(function (a, b) { return used.indexOf(a.lot) >= 0 ? (used.indexOf(b.lot) >= 0 ? 0 : 1) : (used.indexOf(b.lot) >= 0 ? -1 : 0); });
+    .sort(function (a, b) { return at(b) - at(a); });
 }
 function upd() {
   var lot = V($('#fLot')), lq = lot.toLowerCase(), idEl = $('#fId'), idv = idEl ? V(idEl) : '', iq = idv.toLowerCase();

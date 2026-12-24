@@ -30,7 +30,7 @@ Bisa dibuka tanpa internet dan, kalau diaktifkan, disinkronkan ke Supabase.
 - Kalimat di bawah judul berganti acak setiap aplikasi dibuka (daftar `TAGS` di `index.html`).
 - Cari, urutkan, dan ringkasan per lotcode.
 - Riwayat perubahan 30 hari.
-- Bagikan lewat WhatsApp atau screenshot tabel (PNG).
+- Bagikan lewat WhatsApp, screenshot tabel (PNG), atau unduh PDF.
 - Data tersimpan di `localStorage` perangkat. Sinkronisasi Supabase bersifat opsional.
 
 ## Mengaktifkan sinkronisasi Supabase (opsional)
@@ -59,6 +59,36 @@ Naikkan `VERSION` di `sw.js` setiap kali file aplikasi diubah agar cache di pera
 ---
 
 ## Riwayat perubahan
+
+### 2026-12-20 - Service worker v27
+
+**Diubah: Saran lotcode menampilkan lotcode yang paling baru dipakai**
+
+- Di form Tambah baris, **Saran** kini diurutkan menurut waktu simpan rak terakhir yang memakai lotcode itu (`ts` rak, diisi setiap rak disimpan dan ikut tersinkron). Lotcode yang baru dipakai ada di depan, lalu yang lebih lama. Lotcode yang belum pernah dipakai di rak mana pun ada di belakang. Sebelumnya hanya dibedakan antara "pernah dipakai" dan "belum".
+- Rak yang sekadar diubah Qty-nya juga dihitung sebagai pemakaian baru. Batas tetap 3 dan tetap menyaring saat mengetik.
+- `sw.js` dan `APP_VERSION`: `v26` menjadi `v27`.
+
+### 2026-12-20 - database.html masuk ke Supabase (tanpa perubahan service worker)
+
+**Diubah: `database.html` memakai layar masuk dan data asli. Data contoh dihapus. Ditambah: Ekspor Excel**
+
+- Saat dibuka, `database.html` menampilkan **layar masuk**: URL Supabase, key (anon/publishable), dan nama pengguna. Aturan URL dan key sama dengan aplikasi (`normUrl`, `keyIssue`): hanya `https://xxxx.supabase.co`, key rahasia ditolak. Pilihan **Ingat di perangkat ini** menyimpan isian di `localStorage` (`wm-database-cfg`); bila kosong, isian diambil dari konfigurasi aplikasi di browser yang sama (`warehouse-maps-v2-cfg`). Tombol **Keluar** kembali ke layar masuk. Key yang ditolak server mengembalikan ke layar masuk.
+- Semua data **data contoh dan tombol Reset dihapus**. Data dibaca dan ditulis langsung ke tabel `racks`, `lots`, dan `history` lewat Supabase REST, dengan aturan yang sama dengan `supabase-schema.sql` (batas panjang, karakter kontrol dibersihkan).
+- Tab **Rak** dan **Lotcode**: tambah, ubah, hapus, hapus massal, cari, urutkan. Menghapus lotcode mengosongkan rak yang memakainya di server. Tab **Riwayat** (30 hari, hanya baca). Setiap tambah, ubah, atau hapus dicatat ke tabel `history` dengan nama pengguna yang dimasukkan saat masuk, jadi tampil di Riwayat aplikasi.
+- **Ekspor Excel**: tombol di header membuat file `.xlsx` dengan tiga lembar (Rak, Lotcode, Riwayat), header tebal, baris pertama dibekukan, dan filter. Qty berupa angka bila hanya angka. Dibuat langsung di browser tanpa pustaka.
+- Diuji dengan server Supabase tiruan di jsdom (login valid dan tidak valid, tambah, ubah, hapus, hapus lotcode, riwayat, key ditolak saat bekerja) dan file Excel dibuka dengan openpyxl. Belum diuji ke Supabase sungguhan.
+- Versi artefak di Claude tidak boleh menghubungi server lain dan unduhan dari skrip tidak berjalan di sana, jadi login dan ekspor hanya bisa dicoba dari file `database.html` di zip.
+- `sw.js` dan `index.html` tidak berubah (`v26`).
+
+### 2026-12-20 - Service worker v26
+
+**Ditambah: Unduh PDF (di bawah Screenshot data di Pengaturan)**
+
+- Tombol **Unduh PDF** membuat file PDF A4 beberapa halaman dari baris yang sedang tampil: judul dan tanggal, tabel IDRak, Model, Lotcode, Qty, garis pemisah per kelompok rak, header tabel diulang di tiap halaman, dan nomor halaman. Rak kosong ditulis `kosong` berwarna abu.
+- Dibuat langsung di aplikasi oleh fungsi `pdfDownload()` tanpa pustaka luar (font bawaan Helvetica), jadi tetap jalan offline. Teks berupa vektor sehingga tajam di zoom berapa pun, dan WhatsApp tidak mengompresnya bila dikirim sebagai dokumen. Nama file `warehouse-maps-TAHUN-BULAN-TANGGAL.pdf`.
+- Batas: hanya huruf Latin (WinAnsi); karakter di luar itu tampil `?`. IDRak, Model, dan Lotcode yang terlalu panjang dipotong dengan `…`.
+- Diuji dengan data contoh 95 baris (3 halaman) memakai qpdf, pdftotext, dan render gambar. Belum diuji di HP.
+- `sw.js` dan `APP_VERSION`: `v25` menjadi `v26`.
 
 ### 2026-12-20 - Service worker v25
 
