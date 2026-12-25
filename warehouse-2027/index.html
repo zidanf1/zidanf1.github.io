@@ -49,6 +49,12 @@ main{margin-top:-28px;padding:0 16px 32px;display:flex;flex-direction:column;gap
 .li span{font-weight:500;color:var(--mu);text-align:right}
 .li3.on .li span{color:var(--ac);font-weight:800}
 .del{background:none;border:1px solid var(--rd);color:var(--rd);border-radius:8px;padding:0 12px;min-height:36px;font-size:13px}
+.lc{display:flex;flex-direction:column;align-items:stretch;gap:2px;flex:1;min-width:0;min-height:48px;height:auto;background:none;border-radius:0;text-align:left;padding:8px 4px;font-size:14px}
+.lc .lt{display:flex;justify-content:space-between;align-items:center;gap:8px}.lc .lt b{min-width:0;overflow-wrap:anywhere}
+.lc .cnt,.lc .lm{font-size:12px;font-weight:500;color:var(--mu)}.lc .cnt{white-space:nowrap}
+.lc .chips{display:flex;flex-wrap:nowrap;overflow:hidden;gap:4px;margin-top:4px}.lc .k{flex:none;font-size:12px;font-weight:500;color:var(--mu);padding:2px 7px;border-radius:6px;background:var(--line)}.lc .k.more{background:none;padding:2px 2px}
+.li3.on .lc .k,.li3.on .lc .cnt{color:var(--ac);font-weight:800}
+.delx{display:flex;align-items:center;justify-content:center;width:40px;height:40px;min-height:0;padding:0;background:none;border:0;color:var(--rd)}
 .tools{margin-top:10px}
 .tools input{flex:1;min-width:0;width:auto}
 .sortw{position:relative}
@@ -342,6 +348,18 @@ function tick() {
 }
 tick(); setInterval(tick, 30000);
 
+/* Rak di ringkasan dibatasi satu baris: chip yang tidak muat disembunyikan dan diganti "+N". Dihitung ulang tiap render dan saat layar berubah ukuran. */
+function fitChips() {
+  var box = $('#sum'); if (box.hidden) return;
+  Array.prototype.forEach.call(box.querySelectorAll('.chips'), function (c) {
+    var old = c.querySelector('.more'); if (old) old.remove();
+    var ks = Array.prototype.slice.call(c.querySelectorAll('.k')); ks.forEach(function (k) { k.hidden = false; });
+    if (c.scrollWidth <= c.clientWidth + 1) return;
+    var more = document.createElement('span'), n = ks.length; more.className = 'k more'; c.appendChild(more);
+    do { n--; ks[n].hidden = true; more.textContent = '+' + (ks.length - n); more.setAttribute('aria-label', 'dan ' + (ks.length - n) + ' rak lainnya'); } while (n > 1 && c.scrollWidth > c.clientWidth + 1);
+  });
+}
+window.addEventListener('resize', fitChips);
 /* ---------- render halaman ---------- */
 function render() {
   // ringkasan
@@ -349,13 +367,16 @@ function render() {
   rows.forEach(function (r) { if (r.lot) { filled++; (g[r.lot] = g[r.lot] || []); if (g[r.lot].indexOf(showId(r.id)) < 0) g[r.lot].push(showId(r.id)); } });
   var placed = Object.keys(g).sort(nat), unplaced = lots.map(function (x) { return x.lot; }).filter(function (l) { return !g[l]; });
   var h = '<p class="sumhead">' + placed.length + ' lotcode di rak · ' + filled + ' terisi · ' + (rows.length - filled) + ' kosong</p>';
-  placed.forEach(function (l) {
-    h += '<div class="li3' + (ui.q.trim().toLowerCase() === l.toLowerCase() ? ' on' : '') + '"><button class="li" data-hl="' + esc(l) + '"><b>' + esc(l) + '</b><span>' + esc(g[l].join(' · ')) + '</span></button></div>';
+  var meta = function (l) { var x = lotOf(l), p = []; if (x && x.model && x.model !== '-') p.push(x.model); if (x && x.style && x.style !== '-') p.push(x.style); return p.length ? '<span class="lm">' + esc(p.join(' · ')) + '</span>' : ''; };
+  placed.forEach(function (l) {   // lotcode + jumlah rak, model · style, lalu rak sebagai chip
+    h += '<div class="li3' + (ui.q.trim().toLowerCase() === l.toLowerCase() ? ' on' : '') + '"><button class="lc" data-hl="' + esc(l) + '"><span class="lt"><b>' + esc(l) + '</b><span class="cnt">' + g[l].length + ' rak</span></span>' + meta(l) +
+      '<span class="chips">' + g[l].map(function (x) { return '<span class="k">' + esc(x) + '</span>'; }).join('') + '</span></button></div>';
   });
+  if (unplaced.length) h += '<p class="sumhead">Belum di rak · ' + unplaced.length + '</p>';
   unplaced.forEach(function (l) {
-    h += '<div class="li3"><button class="li" data-hl="' + esc(l) + '"><b>' + esc(l) + '</b><span>Belum di rak</span></button><button class="del" data-dellot="' + esc(l) + '" aria-label="Hapus lotcode ' + esc(l) + '">Hapus</button></div>';
+    h += '<div class="li3"><button class="lc" data-hl="' + esc(l) + '"><span class="lt"><b>' + esc(l) + '</b></span>' + meta(l) + '</button><button class="delx" data-dellot="' + esc(l) + '" aria-label="Hapus lotcode ' + esc(l) + '"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button></div>';
   });
-  $('#sum').innerHTML = h; $('#sum').hidden = !ui.sum;
+  $('#sum').innerHTML = h; $('#sum').hidden = !ui.sum; fitChips();
   $('#sumBtn').textContent = ui.sum ? '▾' : '▸'; $('#sumBtn').setAttribute('aria-expanded', ui.sum);
 
   // kontrol urut
@@ -569,7 +590,7 @@ function installApp() {
   if (!deferredPrompt) return;
   var p = deferredPrompt; deferredPrompt = null; p.prompt();
 }
-var APP_VERSION = 'v27';   // samakan dengan VERSION di sw.js setiap kali diubah
+var APP_VERSION = 'v29';   // samakan dengan VERSION di sw.js setiap kali diubah
 function closeShare() { var s = $('#shareLayer'); if (s) s.remove(); }
 $('#shareBtn').onclick = $('#shareBtn2').onclick = function () {
   closeShare();

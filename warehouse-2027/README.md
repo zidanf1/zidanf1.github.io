@@ -60,6 +60,25 @@ Naikkan `VERSION` di `sw.js` setiap kali file aplikasi diubah agar cache di pera
 
 ## Riwayat perubahan
 
+### 2026-12-20 - Service worker v29
+
+**Diubah: rak di ringkasan dibatasi satu baris**
+
+- Chip rak di tiap lotcode kini satu baris. Yang tidak muat disembunyikan dan diganti chip **`+N`** (misalnya `+3`), dihitung dari lebar layar sungguhan oleh `fitChips()`. Dihitung ulang setiap `render()` dan saat layar berubah ukuran (`resize`). Mengetuk lotcode tetap menyaring tabel, yang menampilkan semua raknya.
+- Chip `+N` punya `aria-label` ("dan N rak lainnya") untuk pembaca layar.
+- `sw.js` dan `APP_VERSION`: `v28` menjadi `v29`.
+
+### 2026-12-20 - Service worker v28
+
+**Diubah: ringkasan data (daftar lotcode) dengan desain baru, model dan style ikut tampil**
+
+- Tiap lotcode kini dua sampai tiga baris: lotcode utuh di kiri atas dan **jumlah rak** di kanan atas (`3 rak`), lalu `Model · Style` di bawahnya (bagian yang bernilai `-` tidak ditulis), lalu rak sebagai **chip** kecil yang turun baris dengan rapi. Lotcode panjang tidak lagi terpotong jadi dua baris dengan daftar rak rata kanan.
+- Lotcode yang belum ada di rak dipisah di bawah judul **Belum di rak · N**, dengan model dan style, dan tombol **Hapus** besar diganti ikon tempat sampah kecil (tetap meminta konfirmasi lewat `askDelLot`).
+- Mengetuk lotcode tetap menyaring tabel seperti sebelumnya (`data-hl`), dan baris yang sedang disaring tetap diberi warna sorot.
+- CSS baru: `.lc`, `.lc .lt`, `.cnt`, `.lm`, `.chips`, `.k`, `.delx`. Kelas lama `.li` dan `.del` masih ada dan dipakai tempat lain.
+- Diuji dengan render di Chromium lebar 390 px memakai data contoh. Belum diuji di HP sungguhan.
+- `sw.js` dan `APP_VERSION`: `v27` menjadi `v28`.
+
 ### 2026-12-20 - Service worker v27
 
 **Diubah: Saran lotcode menampilkan lotcode yang paling baru dipakai**
